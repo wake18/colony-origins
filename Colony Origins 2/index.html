@@ -1,0 +1,814 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Colony Origins</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game">
+
+  <section id="newGameScreen" aria-label="Création de la colonie">
+    <div class="new-game-card">
+      <header class="creation-heading">
+        <div class="new-game-kicker">UNE NOUVELLE HISTOIRE COMMENCE</div>
+        <h1>COLONY ORIGINS</h1>
+        <p class="new-game-intro">Choisis la race de chacun des trois fondateurs. Chaque peuple possède ses propres forces et faiblesses.</p>
+      </header>
+
+      <div class="founder-carousel">
+        <button type="button" id="previousFounder" class="carousel-arrow" aria-label="Personnage précédent">‹</button>
+        <div class="founder-stage" id="founderStage">
+          <div class="founder-side founder-side-left" id="founderSideLeft"></div>
+          <article class="founder-main">
+            <div class="founder-name-plaque" id="founderName">Alex</div>
+            <img id="founderPortrait" class="founder-portrait" src="assets/portrait/human.jpg" alt="Portrait du fondateur">
+          </article>
+          <div class="founder-side founder-side-right" id="founderSideRight"></div>
+        </div>
+        <button type="button" id="nextFounder" class="carousel-arrow" aria-label="Personnage suivant">›</button>
+      </div>
+
+      <div class="founder-pagination" id="founderPagination"></div>
+
+      <section class="race-picker">
+        <h2>Choisis sa race</h2>
+        <div class="race-options" id="raceOptions"></div>
+      </section>
+
+      <section class="race-details" id="raceDetails"></section>
+
+      <button id="startColonyButton" class="start-colony-button">COMMENCER L’AVENTURE</button>
+      <p class="new-game-footnote">Tu peux mélanger les races comme tu le souhaites.</p>
+    </div>
+  </section>
+
+  <header id="topbar">
+    <div id="game-title">COLONY ORIGINS</div>
+    <div id="game-info">
+      <span id="dayInfo">Jour 1</span>
+      <span id="seasonInfo">☀️ Printemps</span>
+    </div>
+  </header>
+
+
+  <main id="game-area">
+    <canvas id="world"></canvas>
+
+    <section id="craftingPanel">
+      <div class="craftingHeader">
+        <div>
+          <strong>⚒️ Atelier de fabrication</strong>
+          <small>Choisis une recette et ajoute-la à la file.</small>
+        </div>
+        <button id="closeCraftingPanel">✕</button>
+      </div>
+      <div class="craftingColonist" id="craftingColonistInfo">Aucun colon sélectionné.</div>
+      <div class="craftingSectionTitle">RECETTES</div>
+      <div id="recipeList"></div>
+      <div class="craftingSectionTitle">FILE DE FABRICATION</div>
+      <div id="craftingOrders"></div>
+      <div id="craftingMessage">Les colons attendent un ordre manuel.</div>
+    </section>
+  </main>
+
+  <section id="colonistPanel">
+    <div class="panelHeader">
+      <div>
+        <strong id="colonistName">Coloniste</strong>
+        <small id="colonistState">Inactif</small>
+      </div>
+      <button id="closeColonistPanel">✕</button>
+    </div>
+    <div id="colonistDetails">
+      <div class="statLine"><span>Santé</span><span id="colonistHealth">100%</span></div>
+      <div class="statLine"><span>Compétences</span><span id="colonistSkills">--</span></div>
+    </div>
+    <div class="commandTitle">ORDRES</div>
+    <div class="commandGrid">
+      <button class="commandButton" data-command="move">🧭 <span>Déplacer</span></button>
+      <button class="commandButton" data-command="harvest">🪓 <span>Couper du bois</span></button>
+      <button class="commandButton" data-command="mine">⛏️ <span>Miner</span></button>
+      <button class="commandButton" data-command="hunt">🏹 <span>Chasser</span></button>
+      <button class="commandButton" data-command="build">🔨 <span>Construire</span></button>
+      <button class="commandButton" data-command="haul">📦 <span>Transporter</span></button>
+      <button class="commandButton" data-command="craft">⚒️ <span>Fabriquer</span></button>
+      <button class="commandButton" data-command="wait">✋ <span>Arrêter</span></button>
+    </div>
+    <div id="commandMessage">Sélectionne un coloniste.</div>
+  </section>
+
+  <nav id="menuBar">
+    <button data-menu="colonists">👤 <span>Colons</span></button>
+    <button data-menu="construction">🏠 <span>Bâtir</span></button>
+    <button data-menu="crafting">⚒️ <span>Artisanat</span></button>
+    <button data-menu="storage">📦 <span>Stockage</span></button>
+    <button data-menu="animals">🐾 <span>Animaux</span></button>
+  </nav>
+
+  <footer id="controls">
+    <button id="pauseButton">⏸ Pause</button>
+    <button id="speed1">1x</button>
+    <button id="speed2">2x</button>
+    <button id="speed3">3x</button>
+  </footer>
+
+  <div id="loading">Initialisation de la colonie...</div>
+</div>
+
+<script src="js/world.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/colonists.js"></script>
+<script src="js/resources.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/jobs.js"></script>
+<script src="js/crafting.js"></script>
+<script src="js/construction.js"></script>
+<script src="js/food.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/grounditems.js"></script>
+<script src="js/pixelart.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/game.js"></script>
+
+<script>
+window.addEventListener("load", function() {
+  const loading = document.getElementById("loading");
+  const panel = document.getElementById("colonistPanel");
+  const message = document.getElementById("commandMessage");
+  const craftingPanel = document.getElementById("craftingPanel");
+  const recipeList = document.getElementById("recipeList");
+  const ordersList = document.getElementById("craftingOrders");
+  const craftingMessage = document.getElementById("craftingMessage");
+  const craftingColonistInfo = document.getElementById("craftingColonistInfo");
+
+  window.ColonyUI = {
+    commandMode: null,
+    panelDismissed: false,
+    craftingOpen: false
+  };
+
+  panel.classList.remove("visible");
+  loading.style.display = "none";
+
+  // CRÉATION DE LA COLONIE
+  const newGameScreen = document.getElementById("newGameScreen");
+  const startButton = document.getElementById("startColonyButton");
+  const founderNames = ["Alex", "Morgan", "Sam"];
+  const portraitPath = "assets/portrait/";
+
+  // Ordre demandé : Humain, Insectoïde, Rocheux, Sylvain.
+  const raceCatalog = [
+    {
+      id: "human",
+      name: "Humain",
+      image: "human.jpg",
+      description: "Polyvalent et équilibré.",
+      modifiers: {}
+    },
+    {
+      id: "insectoid",
+      name: "Insectoïde",
+      image: "insectoid.jpg",
+      description: "Vif et attentif, doté de sens aiguisés.",
+      modifiers: {
+        hunting: 2, crafting: 1, mining: 1,
+        construction: -1, cooking: -1
+      }
+    },
+    {
+      id: "rocky",
+      name: "Rocheux",
+      image: "rocky.jpg",
+      description: "Robuste, patient et excellent mineur.",
+      modifiers: {
+        mining: 3, construction: 2, crafting: 1,
+        hunting: -1, farming: -1, plants: -1
+      }
+    },
+    {
+      id: "sylvan",
+      name: "Sylvain",
+      image: "sylvan.jpg",
+      description: "Peuple des forêts, proche de la nature.",
+      modifiers: {
+        farming: 2, plants: 2, hunting: 1,
+        construction: -1, mining: -1
+      }
+    }
+  ];
+
+  const skillLabels = {
+    farming: "Agriculture",
+    plants: "Plantes",
+    hunting: "Chasse",
+    construction: "Construction",
+    mining: "Minage",
+    crafting: "Artisanat",
+    cooking: "Cuisine"
+  };
+
+  const chosenRaces = ["human", "human", "human"];
+  let activeFounder = 0;
+  let swipeStartX = null;
+
+  function raceById(id) {
+    return raceCatalog.find(race => race.id === id) || raceCatalog[0];
+  }
+
+  function renderFounderCarousel() {
+    const race = raceById(chosenRaces[activeFounder]);
+
+    document.getElementById("founderName").textContent =
+      founderNames[activeFounder];
+
+    const portrait = document.getElementById("founderPortrait");
+    portrait.src = portraitPath + race.image;
+    portrait.alt = "Portrait pixel art " + race.name +
+      " de " + founderNames[activeFounder];
+
+    const leftIndex =
+      (activeFounder + founderNames.length - 1) % founderNames.length;
+    const rightIndex =
+      (activeFounder + 1) % founderNames.length;
+
+    const leftRace = raceById(chosenRaces[leftIndex]);
+    const rightRace = raceById(chosenRaces[rightIndex]);
+
+    document.getElementById("founderSideLeft").innerHTML =
+      '<img src="' + portraitPath + leftRace.image + '" alt="">' +
+      '<span>' + founderNames[leftIndex] + '</span>';
+
+    document.getElementById("founderSideRight").innerHTML =
+      '<img src="' + portraitPath + rightRace.image + '" alt="">' +
+      '<span>' + founderNames[rightIndex] + '</span>';
+
+    document.querySelectorAll(".founder-dot").forEach((dot, index) => {
+      dot.classList.toggle("active", index === activeFounder);
+      dot.setAttribute("aria-current",
+        index === activeFounder ? "step" : "false");
+    });
+
+    renderRaceOptions();
+  }
+
+  function renderRaceOptions() {
+    const options = document.getElementById("raceOptions");
+    options.innerHTML = "";
+
+    raceCatalog.forEach(race => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "race-option" +
+        (chosenRaces[activeFounder] === race.id ? " selected" : "");
+
+      button.setAttribute("aria-pressed",
+        chosenRaces[activeFounder] === race.id ? "true" : "false");
+
+      button.innerHTML =
+        '<img src="' + portraitPath + race.image + '" alt="">' +
+        '<span>' + race.name + '</span>';
+
+      button.addEventListener("click", function() {
+        chosenRaces[activeFounder] = race.id;
+        renderFounderCarousel();
+      });
+
+      options.appendChild(button);
+    });
+
+    renderRaceDetails(raceById(chosenRaces[activeFounder]));
+  }
+
+  function renderRaceDetails(race) {
+  const details = document.getElementById("raceDetails");
+
+  const allSkills = [
+    "farming",
+    "plants",
+    "hunting",
+    "construction",
+    "mining",
+    "crafting",
+    "cooking"
+  ];
+
+  const skillLabels = {
+    farming: "Agriculture",
+    plants: "Plantes",
+    hunting: "Chasse",
+    construction: "Construction",
+    mining: "Minage",
+    crafting: "Artisanat",
+    cooking: "Cuisine"
+  };
+
+  const skillRows = allSkills.map(skill => {
+    const value = race.modifiers[skill] || 0;
+
+    const sign = value > 0 ? "+" : "";
+    const className =
+      value > 0 ? "skill-bonus" :
+      value < 0 ? "skill-malus" :
+      "skill-neutral";
+
+    return `
+      <div class="skill-line ${className}">
+        <strong>${sign}${value}</strong>
+        <span>${skillLabels[skill]}</span>
+      </div>
+    `;
+  }).join("");
+
+  details.innerHTML = `
+    <div class="race-summary">
+      <img
+        src="${portraitPath + race.image}"
+        alt="${race.name}"
+      >
+
+      <div class="race-description">
+        <strong>${race.name}</strong>
+        <p>${race.description}</p>
+      </div>
+    </div>
+
+    <div class="race-skills">
+      ${skillRows}
+    </div>
+  `;
+}
+
+  function changeFounder(direction) {
+    activeFounder =
+      (activeFounder + direction + founderNames.length) %
+      founderNames.length;
+    renderFounderCarousel();
+  }
+
+  document.getElementById("previousFounder")
+    .addEventListener("click", () => changeFounder(-1));
+
+  document.getElementById("nextFounder")
+    .addEventListener("click", () => changeFounder(1));
+
+  const founderStage = document.getElementById("founderStage");
+
+  founderStage.addEventListener("touchstart", event => {
+    swipeStartX = event.changedTouches[0].clientX;
+  }, { passive: true });
+
+  founderStage.addEventListener("touchend", event => {
+    if (swipeStartX === null) return;
+
+    const distance =
+      event.changedTouches[0].clientX - swipeStartX;
+
+    if (Math.abs(distance) > 45) {
+      changeFounder(distance < 0 ? 1 : -1);
+    }
+
+    swipeStartX = null;
+  }, { passive: true });
+
+  renderFounderCarousel();
+
+  startButton.addEventListener("click", function() {
+    if (!window.Game || typeof Game.initialize !== "function") {
+      alert("Le moteur du jeu est introuvable. Vérifie les fichiers JavaScript.");
+      return;
+    }
+
+    startButton.disabled = true;
+    startButton.textContent = "PRÉPARATION DE LA COLONIE…";
+    loading.textContent = "Génération de la colonie...";
+    loading.style.display = "flex";
+
+    const config = {
+      colonists: chosenRaces.map((race, index) => ({
+        name: founderNames[index],
+        race: race
+      }))
+    };
+
+    const success = Game.initialize(config);
+
+    if (!success) {
+      loading.textContent =
+        "Erreur de démarrage. Vérifie les fichiers JavaScript.";
+      startButton.disabled = false;
+      startButton.textContent = "RÉESSAYER";
+      return;
+    }
+
+    newGameScreen.style.display = "none";
+    loading.style.display = "none";
+  });
+
+  // PANNEAU COLONISTE
+  function hidePanel() {
+    panel.classList.remove("visible");
+  }
+
+  function refreshPanel() {
+    const colonist = Colonists.getSelected();
+
+    if (
+      ColonyUI.craftingOpen ||
+      !colonist ||
+      ColonyUI.panelDismissed ||
+      ColonyUI.commandMode === "harvest"
+    ) {
+      hidePanel();
+      return;
+    }
+
+    panel.classList.add("visible");
+    document.getElementById("colonistName").textContent = colonist.name;
+
+    document.getElementById("colonistState").textContent =
+      colonist.state === "moving" ? "En déplacement" :
+      colonist.state === "working" ? "Au travail" : "Inactif";
+
+    document.getElementById("colonistHealth").textContent =
+      Math.round(colonist.health) + "%";
+
+    const skills = colonist.skills || {};
+
+    document.getElementById("colonistSkills").textContent =
+      "Plantes " + (skills.plants || 0) +
+      " · Artisanat " + (skills.crafting || 0) +
+      " · Cuisine " + (skills.cooking || 0);
+  }
+
+  function resourceLabel(resource) {
+    const definition = Resources.getDefinition(resource);
+    return definition ? definition.icon + " " + definition.name : resource;
+  }
+
+  function formatResources(resources) {
+    return Object.entries(resources).map(([name, amount]) =>
+      resourceLabel(name) + " × " + amount
+    ).join(" · ");
+  }
+
+  const workstationNames = {
+    sawmill: "Scierie",
+    stonecutter: "Tailleur de pierre",
+    loom: "Métier à tisser",
+    tannery: "Tannerie",
+    stove: "Cuisinière ou feu de camp"
+  };
+
+  const skillNames = {
+    crafting: "Artisanat",
+    cooking: "Cuisine"
+  };
+
+  function openCraftingPanel() {
+    ColonyUI.craftingOpen = true;
+    ColonyUI.commandMode = null;
+    hidePanel();
+    craftingPanel.classList.add("visible");
+    renderRecipes();
+    renderOrders();
+    refreshCraftingColonist();
+  }
+
+  function closeCraftingPanel() {
+    ColonyUI.craftingOpen = false;
+    craftingPanel.classList.remove("visible");
+    refreshPanel();
+  }
+
+  function refreshCraftingColonist() {
+    const colonist = Colonists.getSelected();
+
+    if (!colonist) {
+      craftingColonistInfo.textContent =
+        "Aucun colon sélectionné. Sélectionne un colon sur la carte pour lui attribuer une commande.";
+      return;
+    }
+
+    craftingColonistInfo.textContent =
+      "Colon sélectionné : " + colonist.name +
+      " · Artisanat " + ((colonist.skills || {}).crafting || 0) +
+      " · Cuisine " + ((colonist.skills || {}).cooking || 0);
+  }
+
+  function renderRecipes() {
+    const recipes = Crafting.getRecipes();
+    recipeList.innerHTML = "";
+
+    recipes.forEach(recipe => {
+      const card = document.createElement("article");
+      card.className = "recipeCard";
+
+      const canAfford = Crafting.canCraft(recipe.id);
+      const hasWorkstation =
+        Construction.hasWorkstation(recipe.workstation);
+
+      card.innerHTML = `
+        <div class="recipeTitle">${recipe.name}</div>
+        <div class="recipeLine"><span>Matériaux :</span><span>${formatResources(recipe.ingredients)}</span></div>
+        <div class="recipeLine"><span>Produit :</span><span>${formatResources(recipe.results)}</span></div>
+        <div class="recipeLine"><span>Atelier :</span><span>${workstationNames[recipe.workstation] || recipe.workstation}</span></div>
+        <div class="recipeLine"><span>Compétence :</span><span>${skillNames[recipe.skill] || recipe.skill}</span></div>
+        <div class="recipeLine"><span>Travail :</span><span>${recipe.work} unités</span></div>
+        <div class="recipeAvailability">
+          ${hasWorkstation ? "✓ Atelier disponible" : "⚠ Atelier manquant"}
+          · ${canAfford ? "✓ Matériaux disponibles" : "⚠ Matériaux insuffisants"}
+        </div>
+        <div class="recipeActions">
+          <label>Quantité <input class="recipeQuantity" type="number" min="1" max="99" value="1" inputmode="numeric"></label>
+          <button class="addRecipeButton">Ajouter à la file</button>
+        </div>
+      `;
+
+      const quantityInput = card.querySelector(".recipeQuantity");
+
+      card.querySelector(".addRecipeButton")
+        .addEventListener("click", function() {
+          const quantity = Math.floor(Number(quantityInput.value));
+
+          if (!Number.isFinite(quantity) || quantity < 1 || quantity > 99) {
+            craftingMessage.textContent =
+              "Choisis une quantité comprise entre 1 et 99.";
+            return;
+          }
+
+          const order = Crafting.addOrder(recipe.id, quantity);
+
+          if (!order) {
+            craftingMessage.textContent =
+              "Impossible d'ajouter cette recette.";
+            return;
+          }
+
+          craftingMessage.textContent =
+            quantity + " commande(s) de " + recipe.name +
+            " ajoutée(s) à la file.";
+
+          quantityInput.value = "1";
+          renderOrders();
+        });
+
+      recipeList.appendChild(card);
+    });
+  }
+
+  function renderOrders() {
+    const orders = Crafting.getOrders();
+    ordersList.innerHTML = "";
+
+    if (!orders.length) {
+      ordersList.innerHTML =
+        '<div class="emptyOrders">Aucune commande pour le moment.</div>';
+      return;
+    }
+
+    orders.forEach(order => {
+      const recipe = Crafting.getRecipe(order.recipeId);
+      if (!recipe) return;
+
+      const card = document.createElement("article");
+      card.className = "orderCard";
+
+      const colonist = order.assignedTo !== null
+        ? Colonists.getById(order.assignedTo)
+        : null;
+
+      const statusText =
+        order.status === "completed" ? "Terminée" :
+        order.status === "working" ? "En cours" : "En attente";
+
+      const progressPercent = order.status === "completed"
+        ? 100
+        : Math.min(100, Math.round((order.progress / recipe.work) * 100));
+
+      card.innerHTML = `
+        <div class="orderTop">
+          <strong>${recipe.name}</strong>
+          <span class="orderStatus">${statusText}</span>
+        </div>
+        <div class="orderProgressText">${order.completed} / ${order.quantity} fabrication(s) terminée(s)</div>
+        <div class="progressTrack">
+          <div class="progressFill" style="width:${progressPercent}%"></div>
+        </div>
+        <div class="orderAssignment">${colonist ? "Attribuée à " + colonist.name : "En attente d'un colon."}</div>
+        <div class="orderActions"></div>
+      `;
+
+      const actions = card.querySelector(".orderActions");
+
+      if (order.status === "waiting") {
+        const assignButton = document.createElement("button");
+        assignButton.textContent = "Assigner au colon sélectionné";
+
+        assignButton.addEventListener("click", function() {
+          const selected = Colonists.getSelected();
+
+          if (!selected) {
+            craftingMessage.textContent =
+              "Sélectionne d'abord un colon sur la carte.";
+            return;
+          }
+
+          if (!Construction.hasWorkstation(recipe.workstation)) {
+            craftingMessage.textContent =
+              "Atelier requis manquant : " +
+              (workstationNames[recipe.workstation] || recipe.workstation) + ".";
+            return;
+          }
+
+          if (!selected.skills || !(selected.skills[recipe.skill] > 0)) {
+            craftingMessage.textContent =
+              selected.name + " n'a pas la compétence " +
+              (skillNames[recipe.skill] || recipe.skill) + ".";
+            return;
+          }
+
+          if (!Crafting.canCraft(recipe.id)) {
+            craftingMessage.textContent =
+              "Matériaux insuffisants pour commencer cette fabrication.";
+            return;
+          }
+
+          const success = Jobs.orderCrafting(selected.id, order.id);
+
+          if (success) {
+            craftingMessage.textContent =
+              selected.name + " se dirige vers l'atelier.";
+            refreshCraftingColonist();
+            renderOrders();
+          } else {
+            craftingMessage.textContent =
+              "Impossible d'assigner la commande. Vérifie l'accès à l'atelier.";
+          }
+        });
+
+        actions.appendChild(assignButton);
+      }
+
+      if (order.status !== "completed") {
+        const cancelButton = document.createElement("button");
+        cancelButton.className = "cancelOrderButton";
+        cancelButton.textContent = "Annuler";
+
+        cancelButton.addEventListener("click", function() {
+          const jobs = Jobs.getAll();
+          const assignedJob = jobs.find(job =>
+            job.type === "crafting" && job.orderId === order.id
+          );
+
+          if (assignedJob) {
+            Jobs.cancelJob(assignedJob.id);
+          } else {
+            Crafting.cancelOrder(order.id);
+          }
+
+          craftingMessage.textContent = "Commande annulée.";
+          renderOrders();
+        });
+
+        actions.appendChild(cancelButton);
+      }
+
+      ordersList.appendChild(card);
+    });
+  }
+
+  window.addEventListener("colonistselected", function() {
+    ColonyUI.panelDismissed = false;
+    refreshPanel();
+    refreshCraftingColonist();
+    if (ColonyUI.craftingOpen) renderOrders();
+  });
+
+  window.addEventListener("colonistdeselected", function() {
+    ColonyUI.panelDismissed = false;
+    ColonyUI.commandMode = null;
+    hidePanel();
+    refreshCraftingColonist();
+    if (ColonyUI.craftingOpen) renderOrders();
+  });
+
+  window.addEventListener("colonistordergiven", function() {
+    ColonyUI.panelDismissed = true;
+    hidePanel();
+  });
+
+  document.getElementById("closeColonistPanel")
+    .addEventListener("click", function() {
+      Colonists.deselect();
+      ColonyUI.commandMode = null;
+      ColonyUI.panelDismissed = false;
+      hidePanel();
+    });
+
+  document.getElementById("closeCraftingPanel")
+    .addEventListener("click", closeCraftingPanel);
+
+  document.getElementById("pauseButton")
+    .addEventListener("click", function() {
+      const paused = Game.togglePause();
+      this.textContent = paused ? "▶ Reprendre" : "⏸ Pause";
+    });
+
+  document.getElementById("speed1")
+    .addEventListener("click", () => Game.setSpeed(1));
+  document.getElementById("speed2")
+    .addEventListener("click", () => Game.setSpeed(2));
+  document.getElementById("speed3")
+    .addEventListener("click", () => Game.setSpeed(3));
+
+  document.querySelectorAll(".commandButton").forEach(button => {
+    button.addEventListener("click", function() {
+      const command = this.dataset.command;
+      const colonist = Colonists.getSelected();
+
+      if (!colonist) {
+        message.textContent = "Sélectionne d'abord un coloniste.";
+        return;
+      }
+
+      if (command === "wait") {
+        Game.stopSelectedColonist();
+        ColonyUI.commandMode = null;
+        ColonyUI.panelDismissed = false;
+        refreshPanel();
+        return;
+      }
+
+      if (command === "move") {
+        ColonyUI.commandMode = "move";
+        ColonyUI.panelDismissed = true;
+        hidePanel();
+        message.textContent = "Choisis une destination libre sur la carte.";
+        return;
+      }
+
+      if (command === "harvest") {
+        ColonyUI.commandMode = "harvest";
+        ColonyUI.panelDismissed = true;
+        hidePanel();
+        message.textContent = "Choisis un arbre sur la carte.";
+        return;
+      }
+
+      if (command === "mine") {
+        ColonyUI.commandMode = "mine";
+        ColonyUI.panelDismissed = true;
+        hidePanel();
+        message.textContent = "Choisis un rocher ou un gisement de fer à miner.";
+        return;
+      }
+
+      if (command === "craft") {
+        openCraftingPanel();
+        return;
+      }
+
+      ColonyUI.commandMode = null;
+
+      const messages = {
+        hunt: "La chasse n'est pas encore disponible.",
+        build: "La construction sera ajoutée prochainement.",
+        haul: "Le transport sera ajouté prochainement."
+      };
+
+      message.textContent = messages[command] || "Ordre indisponible.";
+    });
+  });
+
+  document.querySelectorAll("#menuBar button").forEach(button => {
+    button.addEventListener("click", function() {
+      const menu = this.dataset.menu;
+
+      if (menu === "crafting") {
+        openCraftingPanel();
+        return;
+      }
+
+      message.textContent = "Menu " + menu + " : en développement.";
+    });
+  });
+
+
+
+  window.setInterval(refreshPanel, 300);
+
+  window.setInterval(function() {
+    if (ColonyUI.craftingOpen) {
+      renderOrders();
+      refreshCraftingColonist();
+    }
+  }, 1000);
+
+  refreshPanel();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+COLONY ORIGINS V8.8 — EAU ET ÉTANGS
+
+- Ajout de trois petites mares/étangs organiques par génération de carte.
+- Les étangs sont placés à distance de la clairière de départ et de la rivière.
+- Les cases occupées par l'eau libèrent les arbres et rochers correspondants.
+- Intégration de quatre sprites d'étangs issus de la planche fournie :
+  eau texturée, berges rocheuses, nénuphars, fleurs et roseaux.
+- Les sprites sont rendus au-dessus du terrain et sous les objets/colonistes.
+- La rivière existante et ses textures restent en place.
+- Les étangs sont inclus dans la génération de la carte et sont infranchissables
+  comme les autres cases d'eau.
+
+Fichiers modifiés :
+- js/world.js
+- js/pixelart.js
+- js/renderer.js
+
+Nouveaux fichiers :
+- assets/nature/sprites/pond_0.png à pond_3.png

@@ -1,0 +1,1239 @@
+
+/* =========================================
+   COLONY ORIGINS - INTERFACE
+   ========================================= */
+
+:root {
+  --bg: #252a25;
+  --panel: #30382f;
+  --panel-light: #3b4638;
+  --border: #59634e;
+  --gold: #d3b878;
+  --text: #e8e2d3;
+  --muted: #b7b6a7;
+  --button: #46513f;
+  --button-active: #5c6a50;
+  --wood: #72563d;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button {
+  font-family: inherit;
+  color: var(--text);
+  border: 1px solid var(--border);
+  background: var(--button);
+  border-radius: 6px;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+
+button:active {
+  background: var(--button-active);
+  transform: scale(0.97);
+}
+
+button:disabled {
+  opacity: 0.45;
+}
+
+/* STRUCTURE GENERALE */
+
+#game {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* BARRE SUPERIEURE */
+
+#topbar {
+  flex: 0 0 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  z-index: 5;
+}
+
+#game-title {
+  color: var(--gold);
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 1.5px;
+}
+
+#game-info {
+  display: flex;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* RESSOURCES */
+
+#resourceBar {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 20px;
+  padding: 7px 14px;
+  background: #222821;
+  border-bottom: 1px solid #414a3d;
+  font-size: 13px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+#resourceBar span {
+  color: var(--text);
+}
+
+#resourceBar b {
+  color: var(--gold);
+}
+
+/* CARTE */
+
+#game-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #788a60;
+}
+
+#world {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#world:active {
+  cursor: grabbing;
+}
+
+/* PANNEAU COLONISTE */
+
+#colonistPanel {
+  display: none;
+  position: absolute;
+  z-index: 10;
+  right: 10px;
+  top: 10px;
+  width: min(270px, 42%);
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  padding: 12px;
+  background: rgba(43, 51, 42, 0.97);
+  border: 1px solid #69765b;
+  border-radius: 9px;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.35);
+}
+
+#colonistPanel.visible {
+  display: block;
+}
+
+.panelHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panelHeader strong {
+  display: block;
+  color: var(--gold);
+  font-size: 15px;
+}
+
+.panelHeader small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+#closeColonistPanel,
+#closeCraftingPanel {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  background: #59483d;
+  border-color: #80634d;
+  font-size: 15px;
+}
+
+#colonistDetails {
+  padding: 9px 0;
+}
+
+.statLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 7px 0;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.statLine span:last-child {
+  color: #d8c99e;
+  text-align: right;
+}
+
+.commandTitle {
+  margin: 8px 0;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border);
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.commandGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.commandButton {
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 4px;
+  background: var(--button);
+  border: 1px solid #626e56;
+  border-radius: 6px;
+  font-size: 19px;
+}
+
+.commandButton span {
+  font-size: 10px;
+  font-weight: normal;
+}
+
+#commandMessage {
+  margin-top: 10px;
+  padding: 8px;
+  background: #252d25;
+  border-radius: 5px;
+  color: #d6c99f;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* MENU ARTISANAT */
+
+#craftingPanel {
+  display: none;
+  position: absolute;
+  z-index: 12;
+  inset: 10px;
+  max-width: 650px;
+  margin: 0 auto;
+  padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(43, 51, 42, 0.98);
+  border: 1px solid #69765b;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+#craftingPanel.visible {
+  display: block;
+}
+
+.craftingHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.craftingHeader strong {
+  display: block;
+  color: var(--gold);
+  font-size: 17px;
+}
+
+.craftingHeader small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.craftingColonist {
+  margin: 12px 0;
+  padding: 10px;
+  background: #252d25;
+  border: 1px solid #46513f;
+  border-radius: 6px;
+  color: #d6c99f;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.craftingSectionTitle {
+  margin: 16px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.recipeCard,
+.orderCard {
+  margin-bottom: 9px;
+  padding: 11px;
+  background: #303a30;
+  border: 1px solid #56634d;
+  border-radius: 7px;
+}
+
+.recipeTitle {
+  margin-bottom: 9px;
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.recipeLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 5px 0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.recipeLine span:first-child {
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+
+.recipeLine span:last-child {
+  color: var(--text);
+  text-align: right;
+}
+
+.recipeAvailability {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid #4b5746;
+  color: #d6c99f;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.recipeActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.recipeActions label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.recipeQuantity {
+  width: 55px;
+  min-height: 34px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: #202720;
+  color: var(--text);
+  font-size: 14px;
+  text-align: center;
+}
+
+.addRecipeButton {
+  min-height: 36px;
+  padding: 7px 11px;
+  background: #596847;
+  border-color: #82916a;
+  font-size: 11px;
+}
+
+.orderTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.orderTop strong {
+  color: var(--gold);
+  font-size: 13px;
+}
+
+.orderStatus {
+  padding: 4px 7px;
+  background: #46513f;
+  border-radius: 4px;
+  color: #e8e2d3;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.orderProgressText,
+.orderAssignment {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.progressTrack {
+  height: 7px;
+  margin-top: 7px;
+  overflow: hidden;
+  background: #202720;
+  border-radius: 5px;
+}
+
+.progressFill {
+  height: 100%;
+  background: #a9a16c;
+  border-radius: 5px;
+  transition: width 0.2s linear;
+}
+
+.orderActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.orderActions button {
+  min-height: 34px;
+  padding: 6px 9px;
+  font-size: 10px;
+}
+
+.orderActions button:first-child {
+  background: #596847;
+  border-color: #82916a;
+}
+
+.orderActions .cancelOrderButton {
+  background: #59483d;
+  border-color: #80634d;
+}
+
+.emptyOrders {
+  padding: 13px;
+  background: #252d25;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+#craftingMessage {
+  margin-top: 12px;
+  padding: 9px;
+  background: #252d25;
+  border: 1px solid #46513f;
+  border-radius: 6px;
+  color: #d6c99f;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* MENU PRINCIPAL */
+
+#menuBar {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+}
+
+#menuBar button {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 2px;
+  background: transparent;
+  border-color: transparent;
+  font-size: 18px;
+}
+
+#menuBar button span {
+  font-size: 10px;
+  font-weight: normal;
+}
+
+/* PAUSE ET VITESSE */
+
+#controls {
+  flex: 0 0 54px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  background: #202720;
+  border-top: 1px solid var(--border);
+  z-index: 5;
+}
+
+#controls button {
+  min-width: 48px;
+  min-height: 36px;
+  padding: 7px 12px;
+  font-size: 12px;
+}
+
+#pauseButton {
+  min-width: 95px;
+  background: #65543c;
+  border-color: #90744e;
+}
+
+/* CHARGEMENT */
+
+#loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg);
+  color: var(--gold);
+  text-align: center;
+  font-size: 15px;
+  z-index: 30;
+}
+
+/* =========================================
+   CREATION DE LA COLONIE
+   ========================================= */
+
+#newGameScreen {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: max(14px, env(safe-area-inset-top)) 12px
+           max(18px, env(safe-area-inset-bottom));
+  background:
+    linear-gradient(rgba(18, 27, 20, 0.94), rgba(25, 34, 25, 0.98));
+}
+
+.new-game-card {
+  width: 100%;
+  max-width: 680px;
+  min-width: 0;
+  margin: auto;
+  padding: clamp(14px, 3.5vw, 24px);
+  overflow: hidden;
+  background: #303a30;
+  border: 2px solid #82704a;
+  border-radius: 14px;
+  box-shadow: 0 12px 35px rgba(0,0,0,.55);
+}
+
+.creation-heading {
+  width: 100%;
+}
+
+.new-game-kicker {
+  color: #d3b878;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.new-game-card h1 {
+  color: #e8d19a;
+  font-size: clamp(27px, 7vw, 42px);
+  text-align: center;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.new-game-intro {
+  max-width: 520px;
+  color: #c9c7b9;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  margin: 0 auto 20px;
+}
+
+/* CARROUSEL DES FONDATEURS */
+
+.founder-carousel {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  margin: 12px auto 8px;
+}
+
+.carousel-arrow {
+  width: 38px;
+  height: 46px;
+  min-width: 38px;
+  padding: 0;
+  color: #f0d99e;
+  background: #46513f;
+  border: 1px solid #9a8050;
+  border-radius: 8px;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.founder-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  min-width: 0;
+  height: clamp(190px, 34vh, 300px);
+  overflow: hidden;
+  background: #1d2b20;
+  border: 1px solid #6d795b;
+  border-radius: 10px;
+  touch-action: pan-y;
+}
+
+.founder-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #45513b, #1d2b20 75%);
+}
+
+.founder-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+  image-rendering: pixelated;
+}
+
+.founder-name-plaque {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 20px);
+  padding: 6px 18px;
+  overflow: hidden;
+  color: #fff0c4;
+  background: rgba(57, 48, 34, .94);
+  border: 2px solid #d3b878;
+  border-radius: 7px;
+  font-size: 15px;
+  font-weight: bold;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.founder-side {
+  display: none;
+}
+
+.founder-pagination {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 16px;
+}
+
+.founder-dot {
+  min-width: 74px;
+  min-height: 32px;
+  padding: 6px 12px;
+  color: #c9c7b9;
+  background: #303a30;
+  border: 1px solid #647052;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.founder-dot.active {
+  color: #fff0c4;
+  background: #655438;
+  border: 2px solid #dfbd70;
+}
+
+/* CHOIX DES RACES */
+
+.race-picker {
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+}
+
+.race-picker h2 {
+  margin: 0 0 10px;
+  color: #e1c47f;
+  font-size: 17px;
+  text-align: center;
+}
+
+.race-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.race-option {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  min-height: 66px;
+  padding: 7px;
+  overflow: hidden;
+  text-align: left;
+  background: #394638;
+  border: 1px solid #65745a;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.race-option img {
+  display: block;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  max-width: 48px;
+  max-height: 48px;
+  object-fit: cover;
+  object-position: center;
+  image-rendering: pixelated;
+  background: #202a20;
+  border: 1px solid #758064;
+  border-radius: 5px;
+}
+
+.race-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #e8e2d3;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.25;
+}
+
+.race-option.selected {
+  background: #655438;
+  border: 2px solid #dfbd70;
+  color: #fff0c4;
+  box-shadow: 0 0 10px rgba(211,184,120,.25);
+}
+
+/* DETAILS DES RACES */
+
+.race-details {
+  width: 100%;
+  min-width: 0;
+  margin-top: 12px;
+  padding: 11px;
+  overflow: hidden;
+  background: #303b30;
+  border-left: 3px solid #c6a45e;
+  border-radius: 5px;
+  line-height: 1.4;
+}
+
+.race-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 10px;
+}
+
+.race-summary img {
+  display: block;
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  image-rendering: pixelated;
+  border: 1px solid #8a7952;
+  border-radius: 6px;
+}
+
+.race-summary > div {
+  min-width: 0;
+}
+
+.race-details strong {
+  display: block;
+  color: #e4c77e;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.race-summary p {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+  color: #d0cebf;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.modifier-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.modifier-group {
+  min-width: 0;
+  padding: 8px;
+  background: rgba(20, 28, 21, .45);
+  border-radius: 6px;
+}
+
+.modifier-group h3 {
+  margin-bottom: 6px;
+  color: #e1c47f;
+  font-size: 12px;
+}
+
+.modifier-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+  font-size: 11px;
+}
+
+.modifier-row b {
+  min-width: 25px;
+  color: #a9d28a;
+}
+
+.modifier-group.negative .modifier-row b {
+  color: #e49a82;
+}
+
+.modifier-empty {
+  color: #aaa995;
+  font-size: 11px;
+}
+
+/* BOUTON DE DEMARRAGE */
+
+.start-colony-button {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 14px;
+  padding: 12px;
+  background: linear-gradient(#947548, #66502f);
+  border: 2px solid #c6a56c;
+  border-radius: 8px;
+  color: #fff1ca;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.start-colony-button:active {
+  background: #80643b;
+}
+
+.new-game-footnote {
+  margin-top: 12px;
+  color: #aaa995;
+  font-size: 11px;
+  text-align: center;
+}
+
+/* =========================================
+   ADAPTATION TABLETTE ET GRAND ECRAN
+   ========================================= */
+
+@media (min-width: 650px) {
+  .founder-carousel {
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    gap: 12px;
+  }
+
+  .carousel-arrow {
+    width: 48px;
+    height: 54px;
+  }
+
+  .founder-stage {
+    height: 310px;
+  }
+
+  .founder-side {
+    display: flex;
+  }
+
+  .new-game-card {
+    padding: 28px;
+  }
+}
+
+/* PETITS ECRANS */
+
+@media (max-width: 500px) {
+  #game-title {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  #game-info {
+    gap: 7px;
+    font-size: 10px;
+  }
+
+  #resourceBar {
+    gap: 12px;
+    font-size: 11px;
+  }
+
+  #craftingPanel {
+    inset: 6px;
+    padding: 11px;
+  }
+
+  .recipeLine {
+    font-size: 10px;
+  }
+
+  .recipeActions {
+    align-items: stretch;
+  }
+
+  .addRecipeButton {
+    flex: 1;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 500px) {
+  #colonistPanel {
+    width: min(280px, 88%);
+    max-height: 55%;
+    top: 8px;
+    right: 8px;
+  }
+}
+
+/* TRES PETITS IPHONE */
+
+@media (max-width: 380px) {
+  #newGameScreen {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .new-game-card {
+    padding: 12px 10px;
+  }
+
+  .founder-carousel {
+    grid-template-columns: 30px minmax(0, 1fr) 30px;
+    gap: 5px;
+  }
+
+  .carousel-arrow {
+    width: 30px;
+    min-width: 30px;
+    height: 42px;
+    font-size: 25px;
+  }
+
+  .founder-stage {
+    height: clamp(170px, 30vh, 230px);
+  }
+
+  .race-option {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .race-option img {
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
+    max-width: 40px;
+    max-height: 40px;
+  }
+
+  .race-option span {
+    font-size: 11px;
+  }
+}
+
+/* PETITE HAUTEUR D'ECRAN */
+
+@media (max-height: 620px) {
+  #newGameScreen {
+    align-items: flex-start;
+  }
+
+  .founder-stage {
+    height: 175px;
+  }
+
+  .new-game-intro {
+    margin-bottom: 10px;
+  }
+}
+
+/* MODE PAYSAGE */
+
+@media screen and (orientation: landscape) {
+  #topbar {
+    flex-basis: 38px;
+    padding: 0 12px;
+  }
+
+  #resourceBar {
+    padding: 4px 12px;
+  }
+
+  #game-title {
+    font-size: 13px;
+  }
+
+  #game-area {
+    flex: 1;
+    min-height: 0;
+  }
+
+  #colonistPanel {
+    top: 8px;
+    right: 8px;
+    width: 245px;
+    max-height: calc(100% - 16px);
+  }
+
+  #menuBar {
+    padding: 3px 8px;
+  }
+
+  #menuBar button {
+    min-height: 38px;
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  #controls {
+    flex-basis: 42px;
+    padding: 3px;
+  }
+
+  #controls button {
+    min-height: 32px;
+  }
+
+  #craftingPanel {
+    inset: 8px auto;
+    width: min(650px, calc(100% - 16px));
+  }
+}
+/* =========================================
+   COMPETENCES DES RACES
+   ========================================= */
+
+.race-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 14px;
+  background: #19382d;
+  border: 1px solid #a68a50;
+  border-left: 4px solid #d3b878;
+  border-radius: 8px;
+}
+
+.race-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.race-summary img {
+  width: 65px;
+  height: 65px;
+  flex: 0 0 65px;
+  object-fit: cover;
+  image-rendering: pixelated;
+  border: 2px solid #b69a5e;
+  border-radius: 6px;
+}
+
+.race-description {
+  min-width: 0;
+}
+
+.race-description strong {
+  display: block;
+  color: #e8cf89;
+  font-size: 17px;
+  margin-bottom: 5px;
+}
+
+.race-description p {
+  color: #eee8d8;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.race-skills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 12px;
+  min-width: 0;
+  padding-left: 14px;
+  border-left: 2px solid #c6a45e;
+}
+
+.skill-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.skill-line strong {
+  min-width: 28px;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.skill-line span {
+  color: #eee8d8;
+  overflow-wrap: anywhere;
+}
+
+.skill-bonus strong {
+  color: #a9e34b;
+}
+
+.skill-malus strong {
+  color: #ed8b72;
+}
+
+.skill-neutral strong {
+  color: #d3b878;
+}
+
+/* FORMAT IPHONE */
+
+@media (max-width: 500px) {
+  .race-details {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 10px;
+  }
+
+  .race-summary img {
+    width: 58px;
+    height: 58px;
+    flex-basis: 58px;
+  }
+
+  .race-skills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px 0 0;
+    border-left: none;
+    border-top: 2px solid #c6a45e;
+  }
+
+  .skill-line {
+    font-size: 11px;
+  }
+}
