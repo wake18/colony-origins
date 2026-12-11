@@ -674,6 +674,7 @@ window.PixelArt = (() => {
     pixel: px,
     drawGrass,
     drawWater,
+    drawShoreEdge,
     drawPond,
     drawDirt,
     drawStone,
