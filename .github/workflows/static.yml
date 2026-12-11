@@ -27,11 +27,15 @@ jobs:
       - name: Extract game archive
         run: |
           set -e
-          ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)"
+          ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*V8_8*Eau*Etangs*Sprites*.zip' | head -n 1)"
+          if [ -z "$ZIP_FILE" ]; then
+            ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)"
+          fi
           if [ -z "$ZIP_FILE" ]; then
             echo "Aucun fichier ZIP trouvé à la racine du dépôt."
             exit 1
           fi
+          echo "Archive sélectionnée : $ZIP_FILE"
           mkdir extracted site
           unzip -q "$ZIP_FILE" -d extracted
           INDEX_FILE="$(find extracted -type f -iname 'index.html' | head -n 1)"
