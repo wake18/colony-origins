@@ -107,60 +107,40 @@ window.PixelArt = (() => {
   }
 
   function drawWater(ctx, x, y, edge = null) {
-    const ox = x * TILE, oy = y * TILE;
-    const frame = Math.floor(Date.now() / 900) % 4;
-    // Motif de courant continu : les détails sont ancrés aux coordonnées monde,
-    // pas à chaque tuile, pour éviter l'effet de carrés juxtaposés.
-    rect(ctx, ox, oy, TILE, TILE, "#36c9df");
-    rect(ctx, ox, oy + 2, TILE, TILE - 4, "#43d5e7");
-    const worldSeed = (gx, gy, k) => seed(gx, gy, k + 701);
-    for (let i = 0; i < 7; i++) {
-      const gx = x * 4 + (i * 7) % 4;
-      const gy = y * 4 + (i * 11) % 4;
-      const n = worldSeed(gx, gy, i);
-      const px0 = ox + 3 + (n % 32);
-      const py0 = oy + 3 + ((n >>> 5) % 32);
-      const w = 3 + ((n >>> 9) % 6);
-      rect(ctx, px0, py0, w, 2, i % 3 === 0 ? "#9af0ed" : "#32bfd8");
+    const frame = Math.floor(Date.now() / 360) % 3;
+    // Les trois frames de la planche d'eau sont utilisées comme tuiles répétables.
+    if (!drawTileSprite(ctx, "water_" + frame, x, y)) {
+      rect(ctx, x * TILE, y * TILE, TILE, TILE, "#246987");
     }
-    // Reflets fins et espacés, avec animation très légère.
-    const glint = (seed(x, y, 42) + frame * 5) % 34;
-    rect(ctx, ox + glint, oy + 8 + (frame % 2), 5, 2, "#c2fbf2");
-    rect(ctx, ox + ((glint + 19) % 34), oy + 29 - (frame % 2), 4, 2, "#a9f3eb");
-    // Bordure de rivage : un liseré sombre puis une écume claire
-    // apparaît sur chaque côté où l'eau touche la terre.
+    // Écume et rive pixelisée sur les côtés qui touchent la terre.
     if (edge) {
+      const ox = x * TILE, oy = y * TILE;
       ctx.save();
-      ctx.lineCap = "square";
-      const dark = "#164f78";
-      const rim = "#8bd8e8";
-      const foam = "#d1f4ef";
-      function shoreH(y, flip = false) {
-        const yy = flip ? oy + TILE - 5 : oy + y;
-        rect(ctx, ox, yy, TILE, 5, dark);
-        rect(ctx, ox, yy, TILE, 2, rim);
+      const horizontal = (bottom) => {
+        const yy = oy + (bottom ? TILE - 5 : 0);
+        rect(ctx, ox, yy, TILE, 5, "#a96d37");
+        rect(ctx, ox, yy, TILE, 2, "#e0a45b");
         for (let i = 0; i < 5; i++) {
-          const xx = ox + i * 9 + ((seed(x, y, i) % 3) - 1);
-          rect(ctx, xx, yy + 2, 5, 2, foam);
+          const n = seed(x, y, i + (bottom ? 40 : 0));
+          rect(ctx, ox + i * 9 + (n % 3), yy + 2, 5, 2, "#e9f8ed");
         }
-      }
-      function shoreV(xoff, flip = false) {
-        const xx = flip ? ox + TILE - 5 : ox + xoff;
-        rect(ctx, xx, oy, 5, TILE, dark);
-        rect(ctx, xx, oy, 2, TILE, rim);
+      };
+      const vertical = (right) => {
+        const xx = ox + (right ? TILE - 5 : 0);
+        rect(ctx, xx, oy, 5, TILE, "#a96d37");
+        rect(ctx, xx, oy, 2, TILE, "#e0a45b");
         for (let i = 0; i < 5; i++) {
-          const yy = oy + i * 9 + ((seed(x, y, i + 19) % 3) - 1);
-          rect(ctx, xx + 2, yy, 2, 5, foam);
+          const n = seed(x, y, i + (right ? 60 : 20));
+          rect(ctx, xx + 2, oy + i * 9 + (n % 3), 2, 5, "#e9f8ed");
         }
-      }
-      if (edge.top) shoreH(0);
-      if (edge.bottom) shoreH(0, true);
-      if (edge.left) shoreV(0);
-      if (edge.right) shoreV(0, true);
+      };
+      if (edge.top) horizontal(false);
+      if (edge.bottom) horizontal(true);
+      if (edge.left) vertical(false);
+      if (edge.right) vertical(true);
       ctx.restore();
     }
   }
-
 
   // Sprite de mare complet : rive irrégulière, reflets, nénuphars et roseaux.
   // Les mares sont composées de tuiles d'eau et de décorations séparées.
