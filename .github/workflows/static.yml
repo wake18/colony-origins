@@ -24,15 +24,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract game archive
+      - name: Extract Colony Origins V8.8 archive
         run: |
           set -e
-          ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*V8_8*Eau*Etangs*Sprites*.zip' | head -n 1)"
-          if [ -z "$ZIP_FILE" ]; then
-            ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)"
-          fi
-          if [ -z "$ZIP_FILE" ]; then
-            echo "Aucun fichier ZIP trouvé à la racine du dépôt."
+          ZIP_FILE="./Colony_Origins_V8_8_GitHub_Import.zip"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "Archive V8.8 introuvable : $ZIP_FILE"
             exit 1
           fi
           echo "Archive sélectionnée : $ZIP_FILE"
@@ -40,7 +37,7 @@ jobs:
           unzip -q "$ZIP_FILE" -d extracted
           INDEX_FILE="$(find extracted -type f -iname 'index.html' | head -n 1)"
           if [ -z "$INDEX_FILE" ]; then
-            echo "Aucun index.html trouvé dans l'archive."
+            echo "Aucun index.html trouvé dans l'archive V8.8."
             exit 1
           fi
           GAME_ROOT="$(dirname "$INDEX_FILE")"
