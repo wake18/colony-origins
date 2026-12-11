@@ -144,42 +144,48 @@ window.PixelArt = (() => {
 
   function drawShoreEdge(ctx, x, y, edge) {
     if (!edge) return;
-    const ox = x * TILE, oy = y * TILE;
-    ctx.save();
-    ctx.lineCap = "square";
-    ctx.lineJoin = "round";
+    const e = edge;
+    const tile = (name, flipX = false, flipY = false) => {
+      const img = sprite("tiles/" + name + ".png");
+      if (!img) return false;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.translate(x * TILE + (flipX ? TILE : 0), y * TILE + (flipY ? TILE : 0));
+      ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+      ctx.drawImage(img, 0, 0, 16, 16, 0, 0, TILE, TILE);
+      ctx.restore();
+      return true;
+    };
 
-    // Liseré sableux côté terre, puis ombre côté eau.
-    const sides = [
-      ["top", 0, 1, 40, 1, 0, 4],
-      ["right", 39, 0, 39, 40, -4, 0],
-      ["bottom", 0, 39, 40, 39, 0, -4],
-      ["left", 1, 0, 1, 40, 4, 0]
+    // Les anciens sprites de berge sont des overlays transparents 16x16.
+    // Les coins extérieurs sont prioritaires pour éviter les raccords coupés.
+    const corners = [
+      ["tl", e.top && e.left],
+      ["tr", e.top && e.right],
+      ["bl", e.bottom && e.left],
+      ["br", e.bottom && e.right]
     ];
-    for (const [name, x1, y1, x2, y2, nx, ny] of sides) {
-      if (!edge[name]) continue;
-      ctx.strokeStyle = "#b98243";
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(ox + x1, oy + y1);
-      ctx.lineTo(ox + x2, oy + y2);
-      ctx.stroke();
-
-      ctx.strokeStyle = "#e0b56d";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(ox + x1 + nx * .35, oy + y1 + ny * .35);
-      ctx.lineTo(ox + x2 + nx * .35, oy + y2 + ny * .35);
-      ctx.stroke();
-
-      ctx.strokeStyle = "rgba(14,66,91,.55)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(ox + x1 - nx * .35, oy + y1 - ny * .35);
-      ctx.lineTo(ox + x2 - nx * .35, oy + y2 - ny * .35);
-      ctx.stroke();
+    let usedTop = false, usedRight = false, usedBottom = false, usedLeft = false;
+    for (const [corner, active] of corners) {
+      if (!active) continue;
+      if (tile("dirt_" + corner)) {
+        if (corner.includes("t")) usedTop = true;
+        if (corner.includes("b")) usedBottom = true;
+        if (corner.includes("l")) usedLeft = true;
+        if (corner.includes("r")) usedRight = true;
+      }
     }
-    ctx.restore();
+
+    if (e.top && !usedTop) tile("dirt_t");
+    if (e.right && !usedRight) tile("dirt_r");
+    if (e.bottom && !usedBottom) tile("dirt_b");
+    if (e.left && !usedLeft) tile("dirt_l");
+
+    // Coins rentrants : un seul voisin diagonal terrestre entre deux côtés d'eau.
+    if (!e.top && !e.left && e.topLeftLand) tile("dirt_inner_tl");
+    if (!e.top && !e.right && e.topRightLand) tile("dirt_inner_tr");
+    if (!e.bottom && !e.left && e.bottomLeftLand) tile("dirt_inner_bl");
+    if (!e.bottom && !e.right && e.bottomRightLand) tile("dirt_inner_br");
   }
 
   function drawWater(ctx, x, y, edge = null) {
