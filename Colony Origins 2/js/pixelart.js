@@ -106,69 +106,130 @@ window.PixelArt = (() => {
     if (n % 4 === 0) rect(ctx, ox + 9 + (n % 12), oy + 10 + ((n >>> 4) % 12), 2, 2, "#9abd70");
   }
 
-  const waterAtlas = () => sprite("tiles/water_atlas.png");
-  function drawWaterAtlasTile(ctx, index, x, y, flipX = false, flipY = false) {
-    const img = waterAtlas();
-    if (!img) return false;
-    const sx = (index % 6) * 16, sy = Math.floor(index / 6) * 16;
+  // Eau continue : le motif est ancré aux coordonnées du monde, pas aux cases.
+  // Cela évite les coutures visibles entre les tuiles.
+  function waterNoise(x, y, n = 0) {
+    return seed(x, y, n) / 4294967295;
+  }
+
+  function drawWaterSurface(ctx, x, y, variation = 0) {
+    const ox = x * TILE, oy = y * TILE;
+    const frame = Math.floor(Date.now() / 520) % 3;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.translate(x * TILE + (flipX ? TILE : 0), y * TILE + (flipY ? TILE : 0));
-    ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
-    ctx.drawImage(img, sx, sy, 16, 16, 0, 0, TILE, TILE);
-    ctx.restore();
-    return true;
-  }
-  function drawWater(ctx, x, y, edge = null) {
-    const frame = Math.floor(Date.now() / 360) % 3;
-    if (!drawWaterAtlasTile(ctx, frame, x, y)) rect(ctx, x*TILE, y*TILE, TILE, TILE, "#246987");
-    if (!edge) return;
-    const e = edge;
-    // Rives tirées des 9 éléments de bordure de la planche.
-    if (e.top && e.left) drawWaterAtlasTile(ctx, 3, x, y);
-    else if (e.top && e.right) drawWaterAtlasTile(ctx, 5, x, y);
-    else if (e.bottom && e.left) drawWaterAtlasTile(ctx, 9, x, y);
-    else if (e.bottom && e.right) drawWaterAtlasTile(ctx, 11, x, y);
-    else {
-      if (e.top) drawWaterAtlasTile(ctx, 4, x, y);
-      if (e.left) drawWaterAtlasTile(ctx, 7, x, y);
-      if (e.right) drawWaterAtlasTile(ctx, 8, x, y);
-      if (e.bottom) drawWaterAtlasTile(ctx, 10, x, y);
+    ctx.fillStyle = "#246b8d";
+    ctx.fillRect(ox, oy, TILE, TILE);
+
+    // Légères variations d'eau réparties de façon stable sur le monde.
+    for (let i = 0; i < 7; i++) {
+      const n = seed(x, y, variation + i * 19);
+      const px0 = ox + 2 + (n % 17) * 2;
+      const py0 = oy + 2 + ((n >>> 5) % 17) * 2;
+      const w = 3 + ((n >>> 11) % 5);
+      ctx.fillStyle = (n & 1) ? "rgba(104,185,201,.24)" : "rgba(12,65,101,.18)";
+      ctx.fillRect(px0, py0, w, 2);
     }
+
+    // Reflets animés très fins, sans motif de dalle ni bord intérieur.
+    const shift = frame * 3;
+    for (let i = 0; i < 3; i++) {
+      const n = seed(x, y, 701 + i * 37);
+      const px0 = ox + 4 + ((n + shift) % 28);
+      const py0 = oy + 5 + ((n >>> 6) % 28);
+      ctx.fillStyle = "rgba(177,220,218,.32)";
+      ctx.fillRect(px0, py0, 5, 1);
+    }
+    ctx.restore();
+  }
+
+  function drawShoreEdge(ctx, x, y, edge) {
+    if (!edge) return;
+    const ox = x * TILE, oy = y * TILE;
+    ctx.save();
+    ctx.lineCap = "square";
+    ctx.lineJoin = "round";
+
+    // Liseré sableux côté terre, puis ombre côté eau.
+    const sides = [
+      ["top", 0, 1, 40, 1, 0, 4],
+      ["right", 39, 0, 39, 40, -4, 0],
+      ["bottom", 0, 39, 40, 39, 0, -4],
+      ["left", 1, 0, 1, 40, 4, 0]
+    ];
+    for (const [name, x1, y1, x2, y2, nx, ny] of sides) {
+      if (!edge[name]) continue;
+      ctx.strokeStyle = "#b98243";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(ox + x1, oy + y1);
+      ctx.lineTo(ox + x2, oy + y2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#e0b56d";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ox + x1 + nx * .35, oy + y1 + ny * .35);
+      ctx.lineTo(ox + x2 + nx * .35, oy + y2 + ny * .35);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(14,66,91,.55)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(ox + x1 - nx * .35, oy + y1 - ny * .35);
+      ctx.lineTo(ox + x2 - nx * .35, oy + y2 - ny * .35);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawWater(ctx, x, y, edge = null) {
+    drawWaterSurface(ctx, x, y, 0);
+    drawShoreEdge(ctx, x, y, edge);
   }
 
   function drawPond(ctx, pond) {
     if (!pond) return false;
-    const rx = Math.max(2, Math.floor(pond.rx)), ry = Math.max(2, Math.floor(pond.ry));
-    const left = Math.round(pond.x - rx), top = Math.round(pond.y - ry);
+    const rx = Math.max(2, Math.floor(pond.rx));
+    const ry = Math.max(2, Math.floor(pond.ry));
+    const left = Math.round(pond.x - rx - 1), right = Math.round(pond.x + rx + 1);
+    const top = Math.round(pond.y - ry - 1), bottom = Math.round(pond.y + ry + 1);
     const inside = (tx, ty) => {
-      const nx = (tx - pond.x) / (rx + .1), ny = (ty - pond.y) / (ry + .1);
-      const wobble = (((seed(tx, ty, 71) % 100) / 100) - .5) * .22;
-      return nx*nx + ny*ny + wobble < .92;
+      const nx = (tx - pond.x) / (rx + .1);
+      const ny = (ty - pond.y) / (ry + .1);
+      const wobble = (waterNoise(tx, ty, 71) - .5) * .18;
+      return nx * nx + ny * ny + wobble < .94;
     };
-    const frame = Math.floor(Date.now() / 360) % 3;
-    for (let y=top; y<=pond.y+ry; y++) for (let x=left; x<=pond.x+rx; x++) {
-      if (!inside(x,y)) continue;
-      drawWaterAtlasTile(ctx, frame, x, y);
-      const t=inside(x,y-1), r=inside(x+1,y), b=inside(x,y+1), l=inside(x-1,y);
-      const e={top:!t,right:!r,bottom:!b,left:!l};
-      if (e.top||e.right||e.bottom||e.left) {
-        if(e.top&&e.left) drawWaterAtlasTile(ctx,3,x,y);
-        else if(e.top&&e.right) drawWaterAtlasTile(ctx,5,x,y);
-        else if(e.bottom&&e.left) drawWaterAtlasTile(ctx,9,x,y);
-        else if(e.bottom&&e.right) drawWaterAtlasTile(ctx,11,x,y);
-        else {
-          if(e.top) drawWaterAtlasTile(ctx,4,x,y);
-          if(e.left) drawWaterAtlasTile(ctx,7,x,y);
-          if(e.right) drawWaterAtlasTile(ctx,8,x,y);
-          if(e.bottom) drawWaterAtlasTile(ctx,10,x,y);
-        }
+
+    for (let y = top; y <= bottom; y++) {
+      for (let x = left; x <= right; x++) {
+        if (!inside(x, y)) continue;
+        drawWaterSurface(ctx, x, y, 113);
+        const edge = {
+          top: !inside(x, y - 1),
+          right: !inside(x + 1, y),
+          bottom: !inside(x, y + 1),
+          left: !inside(x - 1, y)
+        };
+        drawShoreEdge(ctx, x, y, edge);
       }
     }
-    // Décorations indépendantes de la planche : roseaux, rochers, nénuphars et fleur.
-    const decor = [{dx:-1,dy:-1,i:12},{dx:2,dy:1,i:15},{dx:-2,dy:2,i:14},{dx:1,dy:-2,i:17}];
-    for(const d of decor) if(inside(pond.x+d.dx,pond.y+d.dy))
-      drawWaterAtlasTile(ctx,d.i,pond.x+d.dx,pond.y+d.dy);
+
+    // Quelques détails discrets, dessinés sans réutiliser de mauvaises cases d'atlas.
+    ctx.save();
+    ctx.fillStyle = "rgba(46,111,63,.9)";
+    const details = [
+      [pond.x - 1, pond.y - 1], [pond.x + 2, pond.y + 1]
+    ];
+    for (const [dx, dy] of details) {
+      if (!inside(dx, dy)) continue;
+      const px0 = dx * TILE + 19, py0 = dy * TILE + 19;
+      ctx.fillRect(px0 - 4, py0, 8, 3);
+      ctx.fillRect(px0 - 2, py0 - 2, 4, 7);
+      ctx.fillStyle = "rgba(125,190,115,.75)";
+      ctx.fillRect(px0 - 1, py0 - 1, 2, 2);
+      ctx.fillStyle = "rgba(46,111,63,.9)";
+    }
+    ctx.restore();
     return true;
   }
 
