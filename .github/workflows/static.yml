@@ -56,7 +56,7 @@ jobs:
 
           # Eau : profondeur centrale, bords translucides et reflets animés.
           water_start = s.find("  function drawWater(ctx, x, y) {")
-          water_end = s.find("\\n  function drawDirt", water_start)
+          water_end = s.find("\n  function drawDirt", water_start)
           if water_start < 0 or water_end < 0:
               raise SystemExit("Fonction drawWater introuvable")
           water = r'''  function drawWater(ctx, x, y) {
