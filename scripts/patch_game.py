@@ -21,7 +21,8 @@ water = r'''  function drawWater(ctx, x, y) {
     const phase = (t * 0.65 + seed(x, y, 13) % 10) % 6.28;
 
     // Surface uniforme : aucun dégradé ni contour ne redémarre aux limites des cases.
-    ctx.fillStyle = "#176783";
+    // La couche bleue laisse voir le terrain déjà dessiné sous l'eau.
+    ctx.fillStyle = "rgba(23, 103, 131, 0.66)";
     ctx.fillRect(ox, oy, TILE + 0.75, TILE + 0.75);
 
     // Variation organique très douce, sans motif carré.
