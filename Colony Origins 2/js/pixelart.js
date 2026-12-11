@@ -142,43 +142,34 @@ window.PixelArt = (() => {
     ctx.restore();
   }
 
-  function drawShoreEdge(ctx, x, y, edge) {
+  function drawShoreEdge(ctx, x, y, edge = null) {
     if (!edge) return;
-    const e = edge;
-    const tile = (name, flipX = false, flipY = false) => {
-      const img = sprite("tiles/" + name + ".png");
-      if (!img) return false;
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.translate(x * TILE + (flipX ? TILE : 0), y * TILE + (flipY ? TILE : 0));
-      ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
-      ctx.drawImage(img, 0, 0, 16, 16, 0, 0, TILE, TILE);
-      ctx.restore();
-      return true;
+    const ox = x * TILE, oy = y * TILE;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    const horizontal = (bottom) => {
+      const yy = oy + (bottom ? TILE - 5 : 0);
+      rect(ctx, ox, yy, TILE, 5, "#a96d37");
+      rect(ctx, ox, yy, TILE, 2, "#e0a45b");
+      for (let i = 0; i < 5; i++) {
+        const n = seed(x, y, i + (bottom ? 40 : 0));
+        rect(ctx, ox + i * 9 + (n % 3), yy + 2, 5, 2, "#e9f8ed");
+      }
     };
-
-    // Tracer d'abord les quatre côtés, puis poser les coins par-dessus :
-    // chaque sprite de coin ne remplace que la jonction, pas toute la berge.
-    if (e.top) tile("dirt_t");
-    if (e.right) tile("dirt_r");
-    if (e.bottom) tile("dirt_b");
-    if (e.left) tile("dirt_l");
-
-    const corners = [
-      ["tl", e.top && e.left],
-      ["tr", e.top && e.right],
-      ["bl", e.bottom && e.left],
-      ["br", e.bottom && e.right]
-    ];
-    for (const [corner, active] of corners) {
-      if (active) tile("dirt_" + corner);
-    }
-
-    // Coins rentrants : un seul voisin diagonal terrestre entre deux côtés d'eau.
-    if (!e.top && !e.left && e.topLeftLand) tile("dirt_inner_tl");
-    if (!e.top && !e.right && e.topRightLand) tile("dirt_inner_tr");
-    if (!e.bottom && !e.left && e.bottomLeftLand) tile("dirt_inner_bl");
-    if (!e.bottom && !e.right && e.bottomRightLand) tile("dirt_inner_br");
+    const vertical = (right) => {
+      const xx = ox + (right ? TILE - 5 : 0);
+      rect(ctx, xx, oy, 5, TILE, "#a96d37");
+      rect(ctx, xx, oy, 2, TILE, "#e0a45b");
+      for (let i = 0; i < 5; i++) {
+        const n = seed(x, y, i + (right ? 60 : 20));
+        rect(ctx, xx + 2, oy + i * 9 + (n % 3), 2, 5, "#e9f8ed");
+      }
+    };
+    if (edge.top) horizontal(false);
+    if (edge.bottom) horizontal(true);
+    if (edge.left) vertical(false);
+    if (edge.right) vertical(true);
+    ctx.restore();
   }
 
   function drawWater(ctx, x, y, edge = null) {
