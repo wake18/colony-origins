@@ -157,29 +157,22 @@ window.PixelArt = (() => {
       return true;
     };
 
-    // Les anciens sprites de berge sont des overlays transparents 16x16.
-    // Les coins extérieurs sont prioritaires pour éviter les raccords coupés.
+    // Tracer d'abord les quatre côtés, puis poser les coins par-dessus :
+    // chaque sprite de coin ne remplace que la jonction, pas toute la berge.
+    if (e.top) tile("dirt_t");
+    if (e.right) tile("dirt_r");
+    if (e.bottom) tile("dirt_b");
+    if (e.left) tile("dirt_l");
+
     const corners = [
       ["tl", e.top && e.left],
       ["tr", e.top && e.right],
       ["bl", e.bottom && e.left],
       ["br", e.bottom && e.right]
     ];
-    let usedTop = false, usedRight = false, usedBottom = false, usedLeft = false;
     for (const [corner, active] of corners) {
-      if (!active) continue;
-      if (tile("dirt_" + corner)) {
-        if (corner.includes("t")) usedTop = true;
-        if (corner.includes("b")) usedBottom = true;
-        if (corner.includes("l")) usedLeft = true;
-        if (corner.includes("r")) usedRight = true;
-      }
+      if (active) tile("dirt_" + corner);
     }
-
-    if (e.top && !usedTop) tile("dirt_t");
-    if (e.right && !usedRight) tile("dirt_r");
-    if (e.bottom && !usedBottom) tile("dirt_b");
-    if (e.left && !usedLeft) tile("dirt_l");
 
     // Coins rentrants : un seul voisin diagonal terrestre entre deux côtés d'eau.
     if (!e.top && !e.left && e.topLeftLand) tile("dirt_inner_tl");
