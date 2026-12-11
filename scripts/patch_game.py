@@ -18,42 +18,56 @@ if start < 0 or end < 0:
 water = r'''  function drawWater(ctx, x, y) {
     const ox = x * TILE, oy = y * TILE;
     const t = Date.now() / 1000;
-    const phase = (t * 0.65 + seed(x, y, 13) % 10) % 6.28;
+    const phase = (t * 0.9 + seed(x, y, 13) % 10) % 6.28;
 
-    // Surface uniforme : aucun dégradé ni contour ne redémarre aux limites des cases.
-    // La couche bleue laisse voir le terrain déjà dessiné sous l'eau.
+    // Couche translucide : le terrain reste visible sous l'eau.
     ctx.fillStyle = "rgba(23, 103, 131, 0.66)";
     ctx.fillRect(ox, oy, TILE + 0.75, TILE + 0.75);
 
-    // Variation organique très douce, sans motif carré.
-    ctx.fillStyle = "rgba(91, 190, 190, 0.10)";
-    const patchX = 5 + (seed(x, y, 21) % 23);
-    const patchY = 5 + (seed(x, y, 22) % 23);
-    ctx.beginPath();
-    ctx.ellipse(ox + patchX, oy + patchY, 12, 8, phase * 0.15, 0, Math.PI * 2);
-    ctx.fill();
+    // Reflets diffus qui bougent doucement sous la surface.
+    const shimmerX = 8 + (seed(x, y, 21) % 22) + Math.sin(phase) * 2;
+    const shimmerY = 8 + (seed(x, y, 22) % 22) + Math.cos(phase) * 2;
+    const glow = ctx.createRadialGradient(
+      ox + shimmerX, oy + shimmerY, 1,
+      ox + shimmerX, oy + shimmerY, 12
+    );
+    glow.addColorStop(0, "rgba(181, 244, 230, 0.18)");
+    glow.addColorStop(1, "rgba(181, 244, 230, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(ox, oy, TILE, TILE);
 
-    // Ondulations discrètes et reflets animés.
+    // Trois petites crêtes ondulantes animées à la surface.
     ctx.save();
-    ctx.globalAlpha = 0.42;
-    ctx.strokeStyle = "#a9e8df";
-    ctx.lineWidth = 1;
-    const waveX = 7 + (seed(x, y, 31) % 18);
-    const waveY = 9 + (seed(x, y, 32) % 18) + Math.sin(phase) * 1.5;
-    ctx.beginPath();
-    ctx.moveTo(ox + waveX - 4, oy + waveY);
-    ctx.quadraticCurveTo(ox + waveX, oy + waveY - 2, ox + waveX + 5, oy + waveY);
-    ctx.stroke();
+    ctx.lineCap = "round";
+    const drift = (t * 7 + (seed(x, y, 31) % 18)) % (TILE + 12);
+    for (let i = 0; i < 3; i++) {
+      const baseX = ((drift + i * 13) % (TILE + 8)) - 4;
+      const baseY = 7 + ((seed(x, y, 32 + i) % 25));
+      const sway = Math.sin(phase + i * 1.7) * 2;
+      ctx.beginPath();
+      ctx.moveTo(ox + baseX - 5, oy + baseY + sway);
+      ctx.quadraticCurveTo(
+        ox + baseX, oy + baseY - 2 + sway,
+        ox + baseX + 6, oy + baseY + sway
+      );
+      ctx.strokeStyle = i === 1
+        ? "rgba(218, 255, 246, 0.62)"
+        : "rgba(157, 224, 218, 0.42)";
+      ctx.lineWidth = i === 1 ? 1.5 : 1;
+      ctx.stroke();
+    }
 
-    if ((seed(x, y, 47) % 4) === 0) {
-      ctx.fillStyle = "rgba(220, 255, 246, 0.55)";
-      const glintX = 6 + (seed(x, y, 48) % 25);
-      const glintY = 6 + (seed(x, y, 49) % 25) + Math.sin(phase + 1) * 1.5;
+    // Petits éclats de lumière qui glissent sur les crêtes.
+    if ((seed(x, y, 47) % 3) === 0) {
+      const glintX = (drift * 0.7 + seed(x, y, 48) % 20) % TILE;
+      const glintY = 6 + (seed(x, y, 49) % 27) + Math.sin(phase + 1) * 1.5;
+      ctx.fillStyle = "rgba(232, 255, 250, 0.7)";
       ctx.fillRect(ox + glintX, oy + glintY, 3, 1);
     }
     ctx.restore();
 
-    ctx.fillStyle = "rgba(5, 39, 67, 0.035)";
+    // Léger voile de profondeur.
+    ctx.fillStyle = "rgba(5, 39, 67, 0.025)";
     ctx.fillRect(ox, oy, TILE + 0.75, TILE + 0.75);
   }'''
 s = s[:start] + water + s[end:]
