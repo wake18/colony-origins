@@ -42,16 +42,34 @@ jobs:
           GAME_ROOT="$(dirname "$INDEX_FILE")"
           cp -R "$GAME_ROOT"/. site/
           test -f site/index.html
-          mkdir -p site/overrides
-          cp overrides/sprite-fix.js site/overrides/sprite-fix.js
           python3 - <<'PY'
           from pathlib import Path
-          page = Path("site/index.html")
-          html = page.read_text(encoding="utf-8")
-          tag = '<script src="overrides/sprite-fix.js"></script>'
-          if tag not in html:
-              html = html.replace("</body>", tag + "\\n</body>")
-          page.write_text(html, encoding="utf-8")
+          p = Path("site/js/pixelart.js")
+          s = p.read_text(encoding="utf-8")
+
+          s = s.replace(
+              'const maxSize = { deer: 42, boar: 40, rabbit: 36, fox: 40 }[type];',
+              'const maxSize = { deer: 34, boar: 32, rabbit: 29, fox: 32 }[type];'
+          )
+          s = s.replace(
+              'ctx.drawImage(sprite, Math.round(ox - w / 2), Math.round(oy - h / 2), w, h);',
+              'ctx.drawImage(sprite, Math.round(ox - w / 2), Math.round(oy + 12 - h), w, h);'
+          )
+          s = s.replace('const maxH = 52;', 'const maxH = 44;')
+
+          # Pendant le chargement d'une direction, ne plus dessiner de faux sprite rectangulaire.
+          s = s.replace(
+              '''    } else {
+              // Pendant le chargement, conserver une silhouette temporaire.
+              px(ctx, x - 5, y - 10, "#34302d", 10, 20);
+              px(ctx, x - 4, y - 20, "#d5a17c", 8, 9);
+            }''',
+              '''    }'''
+          )
+
+          p.write_text(s, encoding="utf-8")
+          if "maxH = 44" not in s or "oy + 12 - h" not in s:
+              raise SystemExit("La correction des sprites n'a pas été appliquée.")
           PY
 
       - name: Setup Pages
