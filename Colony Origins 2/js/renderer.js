@@ -922,7 +922,16 @@ window.Renderer = (() => {
         if (!tile) continue;
         if (window.PixelArt) {
           if (tile.type === "water" && PixelArt.drawWater) {
-            PixelArt.drawWater(ctx, x, y);
+            const isLand = (tx, ty) => {
+              const neighbor = World.getTile(tx, ty);
+              return !neighbor || neighbor.type !== "water";
+            };
+            PixelArt.drawWater(ctx, x, y, {
+              top: isLand(x, y - 1),
+              right: isLand(x + 1, y),
+              bottom: isLand(x, y + 1),
+              left: isLand(x - 1, y)
+            });
           } else {
             // Les rochers, minerais et grottes sont dessinés comme objets
             // transparents au-dessus du terrain, jamais comme dalles carrées.
