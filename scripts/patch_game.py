@@ -15,7 +15,7 @@ end = s.find("\n  function drawDirt", start)
 if start < 0 or end < 0:
     raise SystemExit("Impossible de trouver drawWater dans pixelart.js")
 
-water = r'''  function drawWater(ctx, x, y) {
+water = r'''  function drawWater(ctx, x, y, edge = null) {
     const ox = x * TILE, oy = y * TILE;
     const t = Date.now() / 1000;
     const phase = (t * 0.9 + seed(x, y, 13) % 10) % 6.28;
@@ -66,9 +66,38 @@ water = r'''  function drawWater(ctx, x, y) {
     }
     ctx.restore();
 
-    // Léger voile de profondeur.
-    ctx.fillStyle = "rgba(5, 39, 67, 0.025)";
-    ctx.fillRect(ox, oy, TILE + 0.75, TILE + 0.75);
+    // Bordure de rive uniquement au contact de la terre.
+    if (edge) {
+      ctx.save();
+      const dark = "#164f78";
+      const rim = "#8bd8e8";
+      const foam = "#d1f4ef";
+      const drawH = (bottom) => {
+        const yy = oy + (bottom ? TILE - 5 : 0);
+        ctx.fillStyle = dark; ctx.fillRect(ox, yy, TILE + 0.5, 5);
+        ctx.fillStyle = rim; ctx.fillRect(ox, yy, TILE + 0.5, 2);
+        ctx.fillStyle = foam;
+        for (let i = 0; i < 5; i++) {
+          const n = seed(x, y, i + (bottom ? 40 : 0));
+          ctx.fillRect(ox + i * 9 + (n % 3), yy + 2, 5, 2);
+        }
+      };
+      const drawV = (right) => {
+        const xx = ox + (right ? TILE - 5 : 0);
+        ctx.fillStyle = dark; ctx.fillRect(xx, oy, 5, TILE + 0.5);
+        ctx.fillStyle = rim; ctx.fillRect(xx, oy, 2, TILE + 0.5);
+        ctx.fillStyle = foam;
+        for (let i = 0; i < 5; i++) {
+          const n = seed(x, y, i + (right ? 60 : 20));
+          ctx.fillRect(xx + 2, oy + i * 9 + (n % 3), 2, 5);
+        }
+      };
+      if (edge.top) drawH(false);
+      if (edge.bottom) drawH(true);
+      if (edge.left) drawV(false);
+      if (edge.right) drawV(true);
+      ctx.restore();
+    }
   }'''
 s = s[:start] + water + s[end:]
 p.write_text(s, encoding="utf-8")
