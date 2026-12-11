@@ -126,22 +126,16 @@ window.World = (() => {
   }
 
   function generatePonds() {
-    const targetCount = 3;
-    let attempts = 0;
+    // Trois étangs placés dans des zones accessibles et distinctes de la rivière.
+    // Les positions fixes garantissent qu'ils sont présents à chaque nouvelle partie.
+    const placements = [
+      { x: 76, y: 58, rx: 6, ry: 5 },
+      { x: 78, y: 145, rx: 6, ry: 5 },
+      { x: 132, y: 68, rx: 6, ry: 5 }
+    ];
 
-    while (ponds.length < targetCount && attempts < 260) {
-      attempts++;
-      const cx = Math.floor(random(72, SIZE - 16));
-      const cy = Math.floor(random(16, SIZE - 16));
-      const rx = Math.floor(random(4, 7));
-      const ry = Math.floor(random(4, 6));
-
-      if (Math.hypot(cx - 100, cy - 100) < 30) continue;
-      if (ponds.some(p => Math.hypot(p.x - cx, p.y - cy) < 25)) continue;
-
-      // L'eau de la rivière se trouve à gauche : on garde une marge nette.
-      if (cx < 70) continue;
-
+    for (const pond of placements) {
+      const { x: cx, y: cy, rx, ry } = pond;
       for (let y = cy - ry - 2; y <= cy + ry + 2; y++) {
         for (let x = cx - rx - 2; x <= cx + rx + 2; x++) {
           const tile = getTile(x, y);
@@ -150,16 +144,13 @@ window.World = (() => {
           const nx = (x - cx) / rx;
           const ny = (y - cy) / ry;
           const wobble = ((pondSeed(x, y, cx + cy) % 100) / 100 - 0.5) * 0.26;
-          const edge = nx * nx + ny * ny + wobble;
-
-          if (edge <= 0.91) {
+          if (nx * nx + ny * ny + wobble <= 0.91) {
             clearForWater(x, y);
             tile.type = "water";
             tile.variation = pondSeed(x, y, 17) % 4;
           }
         }
       }
-
       ponds.push({
         x: cx,
         y: cy,
