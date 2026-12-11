@@ -99,6 +99,21 @@ window.Renderer = (() => {
         miniCtx.fillRect(x, y, 1, 1);
       }
     }
+
+    // Marquer les étangs explicitement sur la mini-carte.
+    if (World.getPonds) {
+      for (const pond of World.getPonds()) {
+        miniCtx.save();
+        miniCtx.fillStyle = "#238fae";
+        miniCtx.strokeStyle = "#d5f5ee";
+        miniCtx.lineWidth = 1.5;
+        miniCtx.beginPath();
+        miniCtx.ellipse(pond.x, pond.y, pond.rx + 1.5, pond.ry + 1.5, 0, 0, Math.PI * 2);
+        miniCtx.fill();
+        miniCtx.stroke();
+        miniCtx.restore();
+      }
+    }
   }
 
   function getMinimapLayout(width, height) {
