@@ -1,6 +1,7 @@
 name: Extract Colony Origins V8.8
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - import-v8-8-archive
