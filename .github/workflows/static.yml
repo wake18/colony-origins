@@ -42,6 +42,17 @@ jobs:
           GAME_ROOT="$(dirname "$INDEX_FILE")"
           cp -R "$GAME_ROOT"/. site/
           test -f site/index.html
+          mkdir -p site/overrides
+          cp overrides/sprite-fix.js site/overrides/sprite-fix.js
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path("site/index.html")
+          html = page.read_text(encoding="utf-8")
+          tag = '<script src="overrides/sprite-fix.js"></script>'
+          if tag not in html:
+              html = html.replace("</body>", tag + "\\n</body>")
+          page.write_text(html, encoding="utf-8")
+          PY
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
