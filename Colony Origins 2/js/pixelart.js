@@ -214,7 +214,11 @@ window.PixelArt = (() => {
           top: !inside(x, y - 1),
           right: !inside(x + 1, y),
           bottom: !inside(x, y + 1),
-          left: !inside(x - 1, y)
+          left: !inside(x - 1, y),
+          topLeftLand: !inside(x - 1, y - 1),
+          topRightLand: !inside(x + 1, y - 1),
+          bottomLeftLand: !inside(x - 1, y + 1),
+          bottomRightLand: !inside(x + 1, y + 1)
         };
         drawShoreEdge(ctx, x, y, edge);
       }
