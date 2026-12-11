@@ -127,7 +127,39 @@ window.PixelArt = (() => {
     const glint = (seed(x, y, 42) + frame * 5) % 34;
     rect(ctx, ox + glint, oy + 8 + (frame % 2), 5, 2, "#c2fbf2");
     rect(ctx, ox + ((glint + 19) % 34), oy + 29 - (frame % 2), 4, 2, "#a9f3eb");
-    // Pas de contour systématique par tuile : le rivage est géré par le terrain.
+    // Bordure de rivage : un liseré sombre puis une écume claire
+    // apparaît sur chaque côté où l'eau touche la terre.
+    const edge = arguments.length > 3 ? arguments[3] : null;
+    if (edge) {
+      ctx.save();
+      ctx.lineCap = "square";
+      const dark = "#164f78";
+      const rim = "#8bd8e8";
+      const foam = "#d1f4ef";
+      function shoreH(y, flip = false) {
+        const yy = flip ? oy + TILE - y : oy + y;
+        rect(ctx, ox, yy, TILE, 5, dark);
+        rect(ctx, ox, yy, TILE, 2, rim);
+        for (let i = 0; i < 5; i++) {
+          const xx = ox + i * 9 + ((seed(x, y, i) % 3) - 1);
+          rect(ctx, xx, yy + 2, 5, 2, foam);
+        }
+      }
+      function shoreV(xoff, flip = false) {
+        const xx = flip ? ox + TILE - xoff : ox + xoff;
+        rect(ctx, xx, oy, 5, TILE, dark);
+        rect(ctx, xx, oy, 2, TILE, rim);
+        for (let i = 0; i < 5; i++) {
+          const yy = oy + i * 9 + ((seed(x, y, i + 19) % 3) - 1);
+          rect(ctx, xx + 2, yy, 2, 5, foam);
+        }
+      }
+      if (edge.top) shoreH(0);
+      if (edge.bottom) shoreH(0, true);
+      if (edge.left) shoreV(0);
+      if (edge.right) shoreV(0, true);
+      ctx.restore();
+    }
   }
 
 
