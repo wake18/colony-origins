@@ -106,7 +106,7 @@ window.PixelArt = (() => {
     if (n % 4 === 0) rect(ctx, ox + 9 + (n % 12), oy + 10 + ((n >>> 4) % 12), 2, 2, "#9abd70");
   }
 
-  function drawWater(ctx, x, y) {
+  function drawWater(ctx, x, y, edge = null) {
     const ox = x * TILE, oy = y * TILE;
     const frame = Math.floor(Date.now() / 900) % 4;
     // Motif de courant continu : les détails sont ancrés aux coordonnées monde,
@@ -129,7 +129,6 @@ window.PixelArt = (() => {
     rect(ctx, ox + ((glint + 19) % 34), oy + 29 - (frame % 2), 4, 2, "#a9f3eb");
     // Bordure de rivage : un liseré sombre puis une écume claire
     // apparaît sur chaque côté où l'eau touche la terre.
-    const edge = arguments.length > 3 ? arguments[3] : null;
     if (edge) {
       ctx.save();
       ctx.lineCap = "square";
@@ -137,7 +136,7 @@ window.PixelArt = (() => {
       const rim = "#8bd8e8";
       const foam = "#d1f4ef";
       function shoreH(y, flip = false) {
-        const yy = flip ? oy + TILE - y : oy + y;
+        const yy = flip ? oy + TILE - 5 : oy + y;
         rect(ctx, ox, yy, TILE, 5, dark);
         rect(ctx, ox, yy, TILE, 2, rim);
         for (let i = 0; i < 5; i++) {
@@ -146,7 +145,7 @@ window.PixelArt = (() => {
         }
       }
       function shoreV(xoff, flip = false) {
-        const xx = flip ? ox + TILE - xoff : ox + xoff;
+        const xx = flip ? ox + TILE - 5 : ox + xoff;
         rect(ctx, xx, oy, 5, TILE, dark);
         rect(ctx, xx, oy, 2, TILE, rim);
         for (let i = 0; i < 5; i++) {
