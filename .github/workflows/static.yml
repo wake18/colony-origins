@@ -24,26 +24,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract Colony Origins V8.8 archive
+      - name: Prepare latest Colony Origins game files
         run: |
           set -e
-          ZIP_FILE="./Colony_Origins_V8_8_GitHub_Import.zip"
-          if [ ! -f "$ZIP_FILE" ]; then
-            echo "Archive V8.8 introuvable : $ZIP_FILE"
+          GAME_ROOT="./Colony Origins 2"
+          if [ ! -f "$GAME_ROOT/index.html" ]; then
+            echo "Dossier du jeu introuvable : $GAME_ROOT"
             exit 1
           fi
-          echo "Archive sélectionnée : $ZIP_FILE"
-          mkdir extracted site
-          unzip -q "$ZIP_FILE" -d extracted
-          INDEX_FILE="$(find extracted -type f -iname 'index.html' | head -n 1)"
-          if [ -z "$INDEX_FILE" ]; then
-            echo "Aucun index.html trouvé dans l'archive V8.8."
-            exit 1
-          fi
-          GAME_ROOT="$(dirname "$INDEX_FILE")"
+          mkdir -p site
           cp -R "$GAME_ROOT"/. site/
           test -f site/index.html
-          python3 scripts/patch_game.py
+          test -f site/js/world.js
+          test -f site/js/renderer.js
+          test -f site/js/pixelart.js
+          echo "Publication des fichiers à jour depuis $GAME_ROOT"
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
