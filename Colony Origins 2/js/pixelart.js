@@ -106,74 +106,69 @@ window.PixelArt = (() => {
     if (n % 4 === 0) rect(ctx, ox + 9 + (n % 12), oy + 10 + ((n >>> 4) % 12), 2, 2, "#9abd70");
   }
 
+  const waterAtlas = () => sprite("tiles/water_atlas.png");
+  function drawWaterAtlasTile(ctx, index, x, y, flipX = false, flipY = false) {
+    const img = waterAtlas();
+    if (!img) return false;
+    const sx = (index % 6) * 16, sy = Math.floor(index / 6) * 16;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(x * TILE + (flipX ? TILE : 0), y * TILE + (flipY ? TILE : 0));
+    ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+    ctx.drawImage(img, sx, sy, 16, 16, 0, 0, TILE, TILE);
+    ctx.restore();
+    return true;
+  }
   function drawWater(ctx, x, y, edge = null) {
     const frame = Math.floor(Date.now() / 360) % 3;
-    // Les trois frames de la planche d'eau sont utilisées comme tuiles répétables.
-    if (!drawTileSprite(ctx, "water_" + frame, x, y)) {
-      rect(ctx, x * TILE, y * TILE, TILE, TILE, "#246987");
-    }
-    // Écume et rive pixelisée sur les côtés qui touchent la terre.
-    if (edge) {
-      const ox = x * TILE, oy = y * TILE;
-      ctx.save();
-      const horizontal = (bottom) => {
-        const yy = oy + (bottom ? TILE - 5 : 0);
-        rect(ctx, ox, yy, TILE, 5, "#a96d37");
-        rect(ctx, ox, yy, TILE, 2, "#e0a45b");
-        for (let i = 0; i < 5; i++) {
-          const n = seed(x, y, i + (bottom ? 40 : 0));
-          rect(ctx, ox + i * 9 + (n % 3), yy + 2, 5, 2, "#e9f8ed");
-        }
-      };
-      const vertical = (right) => {
-        const xx = ox + (right ? TILE - 5 : 0);
-        rect(ctx, xx, oy, 5, TILE, "#a96d37");
-        rect(ctx, xx, oy, 2, TILE, "#e0a45b");
-        for (let i = 0; i < 5; i++) {
-          const n = seed(x, y, i + (right ? 60 : 20));
-          rect(ctx, xx + 2, oy + i * 9 + (n % 3), 2, 5, "#e9f8ed");
-        }
-      };
-      if (edge.top) horizontal(false);
-      if (edge.bottom) horizontal(true);
-      if (edge.left) vertical(false);
-      if (edge.right) vertical(true);
-      ctx.restore();
+    if (!drawWaterAtlasTile(ctx, frame, x, y)) rect(ctx, x*TILE, y*TILE, TILE, TILE, "#246987");
+    if (!edge) return;
+    const e = edge;
+    // Rives tirées des 9 éléments de bordure de la planche.
+    if (e.top && e.left) drawWaterAtlasTile(ctx, 3, x, y);
+    else if (e.top && e.right) drawWaterAtlasTile(ctx, 5, x, y);
+    else if (e.bottom && e.left) drawWaterAtlasTile(ctx, 9, x, y);
+    else if (e.bottom && e.right) drawWaterAtlasTile(ctx, 11, x, y);
+    else {
+      if (e.top) drawWaterAtlasTile(ctx, 4, x, y);
+      if (e.left) drawWaterAtlasTile(ctx, 7, x, y);
+      if (e.right) drawWaterAtlasTile(ctx, 8, x, y);
+      if (e.bottom) drawWaterAtlasTile(ctx, 10, x, y);
     }
   }
 
-  // Sprite de mare complet : rive irrégulière, reflets, nénuphars et roseaux.
-  // Les mares sont composées de tuiles d'eau et de décorations séparées.
-  // Le rendu est volontairement modulaire : aucun grand sprite ovale étiré.
   function drawPond(ctx, pond) {
     if (!pond) return false;
-    const left = Math.round(pond.x - pond.rx);
-    const top = Math.round(pond.y - pond.ry);
-    const frame = Math.floor(Date.now() / 360) % 4;
-    for (let ty = -pond.ry; ty <= pond.ry; ty++) {
-      for (let tx = -pond.rx; tx <= pond.rx; tx++) {
-        const nx = tx / (pond.rx + 0.15);
-        const ny = ty / (pond.ry + 0.15);
-        const wobble = ((seed(pond.x + tx, pond.y + ty, 71) % 100) / 100 - .5) * .22;
-        if (nx * nx + ny * ny + wobble > .88) continue;
-        drawTileSprite(ctx, "water_" + (frame % 3), left + tx, top + ty);
+    const rx = Math.max(2, Math.floor(pond.rx)), ry = Math.max(2, Math.floor(pond.ry));
+    const left = Math.round(pond.x - rx), top = Math.round(pond.y - ry);
+    const inside = (tx, ty) => {
+      const nx = (tx - pond.x) / (rx + .1), ny = (ty - pond.y) / (ry + .1);
+      const wobble = (((seed(tx, ty, 71) % 100) / 100) - .5) * .22;
+      return nx*nx + ny*ny + wobble < .92;
+    };
+    const frame = Math.floor(Date.now() / 360) % 3;
+    for (let y=top; y<=pond.y+ry; y++) for (let x=left; x<=pond.x+rx; x++) {
+      if (!inside(x,y)) continue;
+      drawWaterAtlasTile(ctx, frame, x, y);
+      const t=inside(x,y-1), r=inside(x+1,y), b=inside(x,y+1), l=inside(x-1,y);
+      const e={top:!t,right:!r,bottom:!b,left:!l};
+      if (e.top||e.right||e.bottom||e.left) {
+        if(e.top&&e.left) drawWaterAtlasTile(ctx,3,x,y);
+        else if(e.top&&e.right) drawWaterAtlasTile(ctx,5,x,y);
+        else if(e.bottom&&e.left) drawWaterAtlasTile(ctx,9,x,y);
+        else if(e.bottom&&e.right) drawWaterAtlasTile(ctx,11,x,y);
+        else {
+          if(e.top) drawWaterAtlasTile(ctx,4,x,y);
+          if(e.left) drawWaterAtlasTile(ctx,7,x,y);
+          if(e.right) drawWaterAtlasTile(ctx,8,x,y);
+          if(e.bottom) drawWaterAtlasTile(ctx,10,x,y);
+        }
       }
     }
-    // Décorations indépendantes, posées sur l'eau et près des berges.
-    const details = [
-      {x:-1,y:-1,t:"reeds"},{x:2,y:1,t:"lilypad"},
-      {x:-2,y:2,t:"stone"},{x:1,y:-2,t:"sparkle"}
-    ];
-    for (const d of details) {
-      const px0 = (pond.x + d.x) * TILE;
-      const py0 = (pond.y + d.y) * TILE;
-      const img = sprite("water/" + d.t + ".png");
-      if (img) {
-        ctx.save(); ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(img, px0 + 5, py0 + 5, 30, 30);
-        ctx.restore();
-      }
-    }
+    // Décorations indépendantes de la planche : roseaux, rochers, nénuphars et fleur.
+    const decor = [{dx:-1,dy:-1,i:12},{dx:2,dy:1,i:15},{dx:-2,dy:2,i:14},{dx:1,dy:-2,i:17}];
+    for(const d of decor) if(inside(pond.x+d.dx,pond.y+d.dy))
+      drawWaterAtlasTile(ctx,d.i,pond.x+d.dx,pond.y+d.dy);
     return true;
   }
 
