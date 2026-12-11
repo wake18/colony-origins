@@ -18,58 +18,42 @@ if start < 0 or end < 0:
 water = r'''  function drawWater(ctx, x, y) {
     const ox = x * TILE, oy = y * TILE;
     const t = Date.now() / 1000;
-    const phase = (t * 0.7 + seed(x, y, 13) % 10) % 6.28;
+    const phase = (t * 0.65 + seed(x, y, 13) % 10) % 6.28;
 
-    // Bleu profond au centre, eau plus claire et translucide vers les rives.
-    const depth = ctx.createLinearGradient(ox, oy, ox + TILE, oy + TILE);
-    depth.addColorStop(0, "#287f9b");
-    depth.addColorStop(0.48, "#176783");
-    depth.addColorStop(1, "#124d70");
-    ctx.fillStyle = depth;
-    ctx.fillRect(ox, oy, TILE, TILE);
+    // Surface uniforme : aucun dégradé ni contour ne redémarre aux limites des cases.
+    ctx.fillStyle = "#176783";
+    ctx.fillRect(ox, oy, TILE + 0.75, TILE + 0.75);
 
-    const map = window.World && World.getMap ? World.getMap() : null;
-    const isLand = (tx, ty) => {
-      const row = map && map[ty];
-      return !row || !row[tx] || row[tx].type !== "water";
-    };
-
-    // Liseré peu profond sur les côtés qui touchent la berge.
-    ctx.fillStyle = "rgba(117, 218, 204, 0.48)";
-    if (isLand(x - 1, y)) ctx.fillRect(ox, oy, 5, TILE);
-    if (isLand(x + 1, y)) ctx.fillRect(ox + TILE - 5, oy, 5, TILE);
-    if (isLand(x, y - 1)) ctx.fillRect(ox, oy, TILE, 5);
-    if (isLand(x, y + 1)) ctx.fillRect(ox, oy + TILE - 5, TILE, 5);
-
-    // Voile lumineux transparent, comme la lumière qui traverse l'eau.
-    const sheen = ctx.createRadialGradient(
-      ox + 11 + Math.sin(phase) * 3, oy + 9 + Math.cos(phase) * 3, 1,
-      ox + 20, oy + 20, 27
-    );
-    sheen.addColorStop(0, "rgba(173, 246, 232, 0.24)");
-    sheen.addColorStop(1, "rgba(83, 190, 195, 0)");
-    ctx.fillStyle = sheen;
-    ctx.fillRect(ox, oy, TILE, TILE);
-
-    // Petites ondulations décalées dans le temps.
-    ctx.save();
-    ctx.globalAlpha = 0.55;
-    ctx.strokeStyle = "#b9f4e8";
-    ctx.lineWidth = 1;
-    const waveX = (seed(x, y, 31) % 18) + ((t * 8) % 22);
-    const waveY = 10 + Math.sin(phase) * 5;
+    // Variation organique très douce, sans motif carré.
+    ctx.fillStyle = "rgba(91, 190, 190, 0.10)";
+    const patchX = 5 + (seed(x, y, 21) % 23);
+    const patchY = 5 + (seed(x, y, 22) % 23);
     ctx.beginPath();
-    ctx.moveTo(ox + waveX - 5, oy + waveY);
-    ctx.quadraticCurveTo(ox + waveX, oy + waveY - 2, ox + waveX + 6, oy + waveY);
+    ctx.ellipse(ox + patchX, oy + patchY, 12, 8, phase * 0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ondulations discrètes et reflets animés.
+    ctx.save();
+    ctx.globalAlpha = 0.42;
+    ctx.strokeStyle = "#a9e8df";
+    ctx.lineWidth = 1;
+    const waveX = 7 + (seed(x, y, 31) % 18);
+    const waveY = 9 + (seed(x, y, 32) % 18) + Math.sin(phase) * 1.5;
+    ctx.beginPath();
+    ctx.moveTo(ox + waveX - 4, oy + waveY);
+    ctx.quadraticCurveTo(ox + waveX, oy + waveY - 2, ox + waveX + 5, oy + waveY);
     ctx.stroke();
-    const glintX = (seed(x, y, 47) % 24) + ((t * 5) % 15);
-    ctx.fillStyle = "#d8fff2";
-    ctx.fillRect(ox + (glintX % 34), oy + 27 + Math.sin(phase + 1) * 2, 4, 1);
+
+    if ((seed(x, y, 47) % 4) === 0) {
+      ctx.fillStyle = "rgba(220, 255, 246, 0.55)";
+      const glintX = 6 + (seed(x, y, 48) % 25);
+      const glintY = 6 + (seed(x, y, 49) % 25) + Math.sin(phase + 1) * 1.5;
+      ctx.fillRect(ox + glintX, oy + glintY, 3, 1);
+    }
     ctx.restore();
 
-    // Ombre bleutée sous la surface pour suggérer la profondeur.
-    ctx.fillStyle = "rgba(5, 39, 67, 0.12)";
-    ctx.fillRect(ox, oy, TILE, TILE);
+    ctx.fillStyle = "rgba(5, 39, 67, 0.035)";
+    ctx.fillRect(ox, oy, TILE + 0.75, TILE + 0.75);
   }'''
 s = s[:start] + water + s[end:]
 p.write_text(s, encoding="utf-8")
