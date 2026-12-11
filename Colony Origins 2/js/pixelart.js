@@ -163,75 +163,37 @@ window.PixelArt = (() => {
 
 
   // Sprite de mare complet : rive irrégulière, reflets, nénuphars et roseaux.
+  // Les mares sont composées de tuiles d'eau et de décorations séparées.
+  // Le rendu est volontairement modulaire : aucun grand sprite ovale étiré.
   function drawPond(ctx, pond) {
     if (!pond) return false;
-    const img = sprite("sprites/pond_" + (pond.sprite % 4) + ".png");
-    const width = (pond.rx * 2 + 2.4) * TILE;
-    const height = (pond.ry * 2 + 2.2) * TILE;
-    const x = pond.x * TILE - width / 2;
-    const y = pond.y * TILE - height / 2;
-
-    // Si les sprites dédiés ne sont pas présents dans l'archive, dessiner
-    // tout de même un étang organique avec rive, eau et reflets.
-    if (!img) {
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      const cx = x + width / 2;
-      const cy = y + height / 2;
-      ctx.fillStyle = "rgba(25,39,29,.28)";
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 5, width * .49, height * .47, -.08, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#6b7047";
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, width * .49, height * .47, -.08, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#b2a36a";
-      ctx.beginPath();
-      ctx.ellipse(cx, cy - 1, width * .445, height * .425, -.08, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#286f79";
-      ctx.beginPath();
-      ctx.ellipse(cx, cy - 2, width * .405, height * .385, -.08, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#399ba0";
-      ctx.beginPath();
-      ctx.ellipse(cx - width * .06, cy - height * .10, width * .24, height * .11, -.22, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#8bd0bd";
-      ctx.fillRect(Math.round(cx - width * .20), Math.round(cy - height * .13), Math.max(12, Math.round(width * .12)), 4);
-      ctx.fillRect(Math.round(cx + width * .08), Math.round(cy + height * .06), Math.max(10, Math.round(width * .09)), 3);
-      // Nénuphars et petites touffes de roseaux.
-      ctx.fillStyle = "#477b43";
-      ctx.beginPath();
-      ctx.ellipse(cx + width * .20, cy - height * .16, 13, 6, -.25, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(cx - width * .18, cy + height * .18, 10, 5, .2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#b9d47a";
-      ctx.fillRect(Math.round(cx + width * .20), Math.round(cy - height * .16), 5, 2);
-      ctx.strokeStyle = "#547a3c";
-      ctx.lineWidth = 3;
-      for (let i = 0; i < 3; i++) {
-        const rx = x + width * (.12 + i * .035);
-        const ry = cy + height * .34;
-        ctx.beginPath();
-        ctx.moveTo(rx, ry);
-        ctx.lineTo(rx - 3 + i * 3, ry - 15 - (i % 2) * 5);
-        ctx.stroke();
+    const left = Math.round(pond.x - pond.rx);
+    const top = Math.round(pond.y - pond.ry);
+    const frame = Math.floor(Date.now() / 360) % 4;
+    for (let ty = -pond.ry; ty <= pond.ry; ty++) {
+      for (let tx = -pond.rx; tx <= pond.rx; tx++) {
+        const nx = tx / (pond.rx + 0.15);
+        const ny = ty / (pond.ry + 0.15);
+        const wobble = ((seed(pond.x + tx, pond.y + ty, 71) % 100) / 100 - .5) * .22;
+        if (nx * nx + ny * ny + wobble > .88) continue;
+        drawTileSprite(ctx, "water_" + (frame % 3), left + tx, top + ty);
       }
-      ctx.restore();
-      return true;
     }
-    const height = (pond.ry * 2 + 2.2) * TILE;
-    const x = pond.x * TILE - width / 2;
-    const y = pond.y * TILE - height / 2;
-
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, Math.round(x), Math.round(y), Math.round(width), Math.round(height));
-    ctx.restore();
+    // Décorations indépendantes, posées sur l'eau et près des berges.
+    const details = [
+      {x:-1,y:-1,t:"reeds"},{x:2,y:1,t:"lilypad"},
+      {x:-2,y:2,t:"stone"},{x:1,y:-2,t:"sparkle"}
+    ];
+    for (const d of details) {
+      const px0 = (pond.x + d.x) * TILE;
+      const py0 = (pond.y + d.y) * TILE;
+      const img = sprite("water/" + d.t + ".png");
+      if (img) {
+        ctx.save(); ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, px0 + 5, py0 + 5, 30, 30);
+        ctx.restore();
+      }
+    }
     return true;
   }
 
