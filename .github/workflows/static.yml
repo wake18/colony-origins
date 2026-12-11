@@ -42,7 +42,9 @@ jobs:
           GAME_ROOT="$(dirname "$INDEX_FILE")"
           cp -R "$GAME_ROOT"/. site/
           test -f site/index.html
-          python3 scripts/patch_game.py
+          test -f site/js/world.js
+          test -f site/js/pixelart.js
+          echo "Publication de l'archive V8.8 originale, sans modification graphique."
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
