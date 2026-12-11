@@ -44,7 +44,16 @@ jobs:
           test -f site/index.html
           test -f site/js/world.js
           test -f site/js/pixelart.js
-          echo "Publication de l'archive V8.8 originale, sans modification graphique."
+          # Appliquer les fichiers de jeu corrigés sur l'archive V8.8,
+          # sans remplacer les autres graphismes ou ressources d'origine.
+          cp "./Colony Origins 2/js/pixelart.js" site/js/pixelart.js
+          cp "./Colony Origins 2/js/world.js" site/js/world.js
+          cp "./Colony Origins 2/js/renderer.js" site/js/renderer.js
+          mkdir -p site/assets/nature/tiles
+          cp "./Colony Origins 2/assets/nature/tiles"/water_*.png site/assets/nature/tiles/
+          test -s site/js/pixelart.js
+          test -s site/assets/nature/tiles/water_0.png
+          echo "Archive V8.8 + moteur d'eau modulaire corrigé."
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
