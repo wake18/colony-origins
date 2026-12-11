@@ -1,0 +1,40 @@
+name: Extract Colony Origins V8.8
+
+on:
+  push:
+    branches:
+      - import-v8-8-archive
+    paths:
+      - .github/workflows/extract-v8-8.yml
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out import branch
+        uses: actions/checkout@v4
+        with:
+          ref: import-v8-8-archive
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract V8.8 project files
+        run: |
+          test -f Colony_Origins_V8_8_GitHub_Import.zip
+          unzip -o Colony_Origins_V8_8_GitHub_Import.zip -d .
+          test -f "Colony Origins 2/index.html"
+          test -f "Colony Origins 2/style.css"
+
+      - name: Commit extracted project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Colony Origins 2"
+          if git diff --cached --quiet; then
+            echo "No extracted file changes to commit."
+          else
+            git commit -m "Extract Colony Origins V8.8 project files"
+            git push origin import-v8-8-archive
+          fi
