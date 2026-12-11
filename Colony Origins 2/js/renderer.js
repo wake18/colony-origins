@@ -945,7 +945,11 @@ window.Renderer = (() => {
               top: isLand(x, y - 1),
               right: isLand(x + 1, y),
               bottom: isLand(x, y + 1),
-              left: isLand(x - 1, y)
+              left: isLand(x - 1, y),
+              topLeftLand: isLand(x - 1, y - 1),
+              topRightLand: isLand(x + 1, y - 1),
+              bottomLeftLand: isLand(x - 1, y + 1),
+              bottomRightLand: isLand(x + 1, y + 1)
             });
           } else {
             // Les rochers, minerais et grottes sont dessinés comme objets
