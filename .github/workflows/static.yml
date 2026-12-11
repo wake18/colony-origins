@@ -51,6 +51,7 @@ jobs:
           cp "./Colony Origins 2/js/renderer.js" site/js/renderer.js
           mkdir -p site/assets/nature/tiles
           cp "./Colony Origins 2/assets/nature/tiles"/water_*.png site/assets/nature/tiles/
+          cp "./Colony Origins 2/assets/nature/tiles"/dirt_*.png site/assets/nature/tiles/
           cp "./Colony Origins 2/assets/nature/tiles/water_atlas.png" site/assets/nature/tiles/water_atlas.png
           test -s site/js/pixelart.js
           test -s site/assets/nature/tiles/water_0.png
