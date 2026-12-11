@@ -962,8 +962,31 @@ window.Renderer = (() => {
         }
       }
     }
-  }
 
+    // Deuxième passe : dessiner les berges au-dessus de toutes les cases de terrain.
+    // Ainsi, une tuile d'herbe voisine ne peut plus recouvrir le bord de l'eau.
+    if (window.PixelArt && PixelArt.drawWater) {
+      for (let y = top; y < bottom; y++) {
+        for (let x = left; x < right; x++) {
+          const tile = World.getTile(x, y);
+          if (!tile || tile.type !== "water") continue;
+          const isLand = (tx, ty) => {
+            const neighbor = World.getTile(tx, ty);
+            return !neighbor || neighbor.type !== "water";
+          };
+          const edge = {
+            top: isLand(x, y - 1),
+            right: isLand(x + 1, y),
+            bottom: isLand(x, y + 1),
+            left: isLand(x - 1, y)
+          };
+          if (edge.top || edge.right || edge.bottom || edge.left) {
+            PixelArt.drawShoreEdge && PixelArt.drawShoreEdge(ctx, x, y, edge);
+          }
+        }
+      }
+    }
+  }
   // =========================================
   // ARBRES
   // =========================================
