@@ -135,9 +135,64 @@ window.PixelArt = (() => {
   function drawPond(ctx, pond) {
     if (!pond) return false;
     const img = sprite("sprites/pond_" + (pond.sprite % 4) + ".png");
-    if (!img) return false;
-
     const width = (pond.rx * 2 + 2.4) * TILE;
+    const height = (pond.ry * 2 + 2.2) * TILE;
+    const x = pond.x * TILE - width / 2;
+    const y = pond.y * TILE - height / 2;
+
+    // Si les sprites dédiés ne sont pas présents dans l'archive, dessiner
+    // tout de même un étang organique avec rive, eau et reflets.
+    if (!img) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      const cx = x + width / 2;
+      const cy = y + height / 2;
+      ctx.fillStyle = "rgba(25,39,29,.28)";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 5, width * .49, height * .47, -.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#6b7047";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, width * .49, height * .47, -.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#b2a36a";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 1, width * .445, height * .425, -.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#286f79";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 2, width * .405, height * .385, -.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#399ba0";
+      ctx.beginPath();
+      ctx.ellipse(cx - width * .06, cy - height * .10, width * .24, height * .11, -.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#8bd0bd";
+      ctx.fillRect(Math.round(cx - width * .20), Math.round(cy - height * .13), Math.max(12, Math.round(width * .12)), 4);
+      ctx.fillRect(Math.round(cx + width * .08), Math.round(cy + height * .06), Math.max(10, Math.round(width * .09)), 3);
+      // Nénuphars et petites touffes de roseaux.
+      ctx.fillStyle = "#477b43";
+      ctx.beginPath();
+      ctx.ellipse(cx + width * .20, cy - height * .16, 13, 6, -.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx - width * .18, cy + height * .18, 10, 5, .2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#b9d47a";
+      ctx.fillRect(Math.round(cx + width * .20), Math.round(cy - height * .16), 5, 2);
+      ctx.strokeStyle = "#547a3c";
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 3; i++) {
+        const rx = x + width * (.12 + i * .035);
+        const ry = cy + height * .34;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 3 + i * 3, ry - 15 - (i % 2) * 5);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return true;
+    }
     const height = (pond.ry * 2 + 2.2) * TILE;
     const x = pond.x * TILE - width / 2;
     const y = pond.y * TILE - height / 2;
