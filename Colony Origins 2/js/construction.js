@@ -1,0 +1,456 @@
+
+"use strict";
+
+window.Construction = (() => {
+
+  let buildings = [];
+  let nextId = 1;
+
+  // DÉFINITIONS DES BÂTIMENTS
+
+  const definitions = {
+
+    wall: {
+      name: "Mur en bois",
+      category: "structure",
+      cost: { wood: 5 },
+      blocksMovement: true,
+      workstation: null
+    },
+
+    stoneWall: {
+      name: "Mur en pierre",
+      category: "structure",
+      cost: { stoneBlocks: 4 },
+      blocksMovement: true,
+      workstation: null
+    },
+
+    door: {
+      name: "Porte en bois",
+      category: "structure",
+      cost: { wood: 6 },
+      blocksMovement: false,
+      workstation: null
+    },
+
+    floor: {
+      name: "Sol en bois",
+      category: "floor",
+      cost: { wood: 2 },
+      blocksMovement: false,
+      workstation: null
+    },
+
+    bed: {
+      name: "Lit",
+      category: "furniture",
+      cost: { wood: 12, cloth: 2 },
+      blocksMovement: false,
+      workstation: null
+    },
+
+    storage: {
+      name: "Stockage",
+      category: "storage",
+      cost: { wood: 8 },
+      blocksMovement: false,
+      workstation: null
+    },
+
+    campfire: {
+      name: "Feu de camp",
+      category: "production",
+      cost: { wood: 10, stone: 5 },
+      blocksMovement: false,
+      workstation: "stove"
+    },
+
+    stove: {
+      name: "Cuisinière",
+      category: "production",
+      cost: { wood: 15, stone: 10 },
+      blocksMovement: false,
+      workstation: "stove"
+    },
+
+    sawmill: {
+      name: "Scierie",
+      category: "production",
+      cost: { wood: 20, stone: 5 },
+      blocksMovement: false,
+      workstation: "sawmill"
+    },
+
+    stonecutter: {
+      name: "Tailleur de pierre",
+      category: "production",
+      cost: { wood: 10, stone: 15 },
+      blocksMovement: false,
+      workstation: "stonecutter"
+    },
+
+    loom: {
+      name: "Métier à tisser",
+      category: "production",
+      cost: { wood: 15, plantFiber: 5 },
+      blocksMovement: false,
+      workstation: "loom"
+    },
+
+    tannery: {
+      name: "Tannerie",
+      category: "production",
+      cost: { wood: 15, stone: 5 },
+      blocksMovement: false,
+      workstation: "tannery"
+    },
+
+    refrigerator: {
+      name: "Réfrigérateur",
+      category: "storage",
+      cost: { planks: 10, stone: 5 },
+      blocksMovement: false,
+      workstation: null,
+      powered: true,
+      temperature: 4
+    },
+
+    freezer: {
+      name: "Congélateur",
+      category: "storage",
+      cost: { planks: 15, stone: 8 },
+      blocksMovement: false,
+      workstation: null,
+      powered: true,
+      temperature: -18
+    }
+
+  };
+
+  // OBTENIR LES DÉFINITIONS
+
+  function getDefinitions() {
+
+    return Object.entries(definitions).map(
+      ([id, definition]) => ({
+        id,
+        ...definition,
+        cost: { ...definition.cost }
+      })
+    );
+
+  }
+
+  function getDefinition(type) {
+
+    const definition = definitions[type];
+
+    if (!definition) return null;
+
+    return {
+      ...definition,
+      cost: { ...definition.cost }
+    };
+
+  }
+
+  // OBTENIR LES BÂTIMENTS
+
+  function getAll() {
+
+    return buildings.map(building => ({
+      ...building
+    }));
+
+  }
+
+  function getById(id) {
+
+    const building = buildings.find(
+      building => building.id === id
+    );
+
+    return building
+      ? { ...building }
+      : null;
+
+  }
+
+  function getAt(x, y) {
+
+    x = Math.floor(Number(x));
+    y = Math.floor(Number(y));
+
+    return buildings.find(building =>
+      building.x === x &&
+      building.y === y
+    ) || null;
+
+  }
+
+  // VÉRIFIER SI UN EMPLACEMENT EST LIBRE
+
+  function canPlace(type, x, y) {
+
+    const definition = definitions[type];
+
+    if (
+      !definition ||
+      !window.World ||
+      !window.Resources
+    ) {
+      return false;
+    }
+
+    x = Number(x);
+    y = Number(y);
+
+    if (
+      !Number.isFinite(x) ||
+      !Number.isFinite(y)
+    ) {
+      return false;
+    }
+
+    x = Math.floor(x);
+    y = Math.floor(y);
+
+    if (
+      x < 0 ||
+      y < 0 ||
+      x >= World.SIZE ||
+      y >= World.SIZE
+    ) {
+      return false;
+    }
+
+    // Vérifier le terrain
+    if (!World.isWalkable(x, y)) {
+      return false;
+    }
+
+    // Vérifier qu'aucun bâtiment n'occupe la case
+    if (getAt(x, y)) {
+      return false;
+    }
+
+    // Vérifier les ressources disponibles
+    if (!Resources.canAfford(definition.cost)) {
+      return false;
+    }
+
+    return true;
+
+  }
+
+  // CONSTRUIRE UN BÂTIMENT
+
+  function place(type, x, y) {
+
+    const definition = definitions[type];
+
+    if (!definition) return null;
+
+    if (!canPlace(type, x, y)) {
+      return null;
+    }
+
+    // Dépenser les ressources
+    if (!Resources.spend(definition.cost)) {
+      return null;
+    }
+
+    const building = {
+
+      id: nextId++,
+
+      type,
+      name: definition.name,
+
+      x: Math.floor(Number(x)),
+      y: Math.floor(Number(y)),
+
+      category: definition.category,
+
+      blocksMovement: definition.blocksMovement,
+
+      workstation: definition.workstation || null,
+
+      powered: definition.powered || false,
+
+      powerOn: false,
+
+      temperature: definition.temperature ?? null,
+
+      health: 100,
+
+      built: true
+
+    };
+
+    buildings.push(building);
+
+    return building;
+
+  }
+
+  // SUPPRIMER UN BÂTIMENT
+
+  function remove(id, refund = false) {
+
+    const index = buildings.findIndex(
+      building => building.id === id
+    );
+
+    if (index === -1) return false;
+
+    const building = buildings[index];
+
+    // Remboursement de la moitié des matériaux
+    if (refund && window.Resources) {
+
+      const definition = definitions[building.type];
+
+      if (definition) {
+
+        for (const resource in definition.cost) {
+
+          const amount = Math.floor(
+            definition.cost[resource] / 2
+          );
+
+          if (amount > 0) {
+
+            Resources.add(
+              resource,
+              amount
+            );
+
+          }
+
+        }
+
+      }
+
+    }
+
+    buildings.splice(index, 1);
+
+    return true;
+
+  }
+
+  // VÉRIFIER SI UN BÂTIMENT BLOQUE LE PASSAGE
+
+  function isBlocked(x, y) {
+
+    const building = getAt(x, y);
+
+    if (!building) return false;
+
+    return building.blocksMovement;
+
+  }
+
+  // VÉRIFIER LA PRÉSENCE D'UN ATELIER
+
+  function hasWorkstation(type) {
+
+    return buildings.some(building =>
+
+      building.built &&
+      building.workstation === type
+
+    );
+
+  }
+
+  // GÉRER L'ALIMENTATION D'UN BÂTIMENT
+
+  function setPower(id, enabled) {
+
+    const building = buildings.find(
+      building => building.id === id
+    );
+
+    if (!building || !building.powered) {
+      return false;
+    }
+
+    building.powerOn = Boolean(enabled);
+
+    return true;
+
+  }
+
+  function getPoweredBuildings() {
+
+    return buildings
+      .filter(building =>
+        building.powered && building.powerOn
+      )
+      .map(building => ({ ...building }));
+
+  }
+
+  // STATISTIQUES
+
+  function getStatistics() {
+
+    const result = {
+      total: buildings.length,
+      powered: 0
+    };
+
+    for (const building of buildings) {
+
+      result[building.type] =
+        (result[building.type] || 0) + 1;
+
+      if (building.powerOn) {
+        result.powered++;
+      }
+
+    }
+
+    return result;
+
+  }
+
+  // RÉINITIALISER
+
+  function reset() {
+
+    buildings = [];
+    nextId = 1;
+
+  }
+
+  return {
+
+    getDefinitions,
+    getDefinition,
+
+    getAll,
+    getById,
+    getAt,
+
+    canPlace,
+    place,
+    remove,
+
+    isBlocked,
+
+    hasWorkstation,
+
+    setPower,
+    getPoweredBuildings,
+
+    getStatistics,
+
+    reset
+
+  };
+
+})();

@@ -1,0 +1,489 @@
+
+"use strict";
+
+window.Game = (() => {
+
+  let canvas = null;
+  let running = false;
+  let paused = false;
+  let lastFrame = 0;
+  let animationId = null;
+  let gameSpeed = 1;
+  let gameTime = 0;
+
+  const MAX_DELTA = 0.05;
+  const TILE_SIZE = 40;
+
+  function resize() {
+    if (!canvas) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+    const ctx = canvas.getContext("2d");
+
+    if (ctx) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+
+  function checkModules() {
+    const required = [
+      "World",
+      "Camera",
+      "Colonists",
+      "Resources",
+      "GroundItems",
+      "Animals",
+      "Jobs",
+      "Construction",
+      "Crafting",
+      "Renderer"
+    ];
+
+    for (const name of required) {
+      if (!window[name]) {
+        console.error("Module manquant : " + name);
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  function resetSystems() {
+    if (window.Resources) Resources.reset();
+    if (window.GroundItems) GroundItems.reset();
+    if (window.ColonyStorage) ColonyStorage.reset();
+    if (window.Construction) Construction.reset();
+    if (window.Crafting) Crafting.reset();
+    if (window.Food) Food.reset();
+    if (window.Jobs) Jobs.reset();
+  }
+
+  function showMessage(message) {
+    const element = document.getElementById("commandMessage");
+
+    if (element) {
+      element.textContent = message;
+    }
+  }
+
+  function notifySelection(colonist) {
+    window.dispatchEvent(new CustomEvent("colonistselected", {
+      detail: {
+        colonistId: colonist.id
+      }
+    }));
+  }
+
+  function notifyDeselection() {
+    window.dispatchEvent(new CustomEvent("colonistdeselected"));
+  }
+
+  // ORDRE DE COUPE DU BOIS
+
+  function handleHarvest(colonist, tileX, tileY) {
+
+    const x = Math.floor(tileX);
+    const y = Math.floor(tileY);
+
+    const tree = World.getTrees().find(t =>
+      t.x === x &&
+      t.y === y &&
+      t.alive &&
+      t.wood > 0
+    );
+
+    if (!tree) {
+      showMessage("Aucun arbre à cet endroit.");
+      return false;
+    }
+
+    const success = Jobs.orderHarvest(
+      colonist.id,
+      tree.id
+    );
+
+    if (success) {
+
+      showMessage(
+        colonist.name + " va couper cet arbre."
+      );
+
+      if (window.ColonyUI) {
+        window.ColonyUI.commandMode = null;
+      }
+
+      return true;
+
+    }
+
+    showMessage(
+      "Impossible de couper cet arbre. Vérifie son accessibilité."
+    );
+
+    return false;
+  }
+
+  // ORDRE DE MINAGE
+  function handleMining(colonist, tileX, tileY) {
+    const x = Math.floor(tileX), y = Math.floor(tileY);
+    const rock = World.getRocks().find(r =>
+      r.x === x && r.y === y && r.alive &&
+      (r.stone > 0 || r.ironOre > 0)
+    );
+    if (!rock) {
+      showMessage("Aucun rocher ou minerai à miner ici.");
+      return false;
+    }
+    const success = Jobs.orderMining(colonist.id, rock.id);
+    if (success) {
+      showMessage(colonist.name + " commence à miner.");
+      if (window.ColonyUI) window.ColonyUI.commandMode = null;
+      return true;
+    }
+    showMessage("Impossible d'atteindre ce rocher.");
+    return false;
+  }
+
+  // TOUCHERS SUR LA CARTE
+
+
+  function findWalkPath(startX, startY, goalX, goalY) {
+    const sx = Math.floor(startX), sy = Math.floor(startY);
+    const gx = Math.floor(goalX), gy = Math.floor(goalY);
+    if (!World.isWalkable(gx, gy)) return null;
+    const key = (x, y) => x + "," + y;
+    const queue = [[sx, sy]];
+    const came = new Map();
+    const seen = new Set([key(sx, sy)]);
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    let found = false, head = 0, visited = 0;
+    while (head < queue.length && visited < 12000) {
+      const [x,y] = queue[head++]; visited++;
+      if (x === gx && y === gy) { found = true; break; }
+      for (const [dx,dy] of dirs) {
+        const nx=x+dx, ny=y+dy, k=key(nx,ny);
+        if (seen.has(k) || !World.isWalkable(nx,ny)) continue;
+        seen.add(k); came.set(k,key(x,y)); queue.push([nx,ny]);
+      }
+    }
+    if (!found) return null;
+    const path=[];
+    let cursor=key(gx,gy), start=key(sx,sy);
+    while (cursor !== start) {
+      const [x,y]=cursor.split(",").map(Number);
+      path.push({x:x+0.5,y:y+0.5});
+      cursor=came.get(cursor);
+      if (!cursor) return null;
+    }
+    path.reverse();
+    return path;
+  }
+
+  function setupSelection() {
+
+    if (
+      !window.Camera ||
+      typeof Camera.onTap !== "function" ||
+      typeof Camera.screenToWorld !== "function"
+    ) {
+      console.error("Caméra : fonctions de sélection absentes.");
+      return;
+    }
+
+    Camera.onTap((screenX, screenY) => {
+
+      const worldPosition = Camera.screenToWorld(
+        screenX,
+        screenY
+      );
+
+      if (!worldPosition) return;
+
+      const tileX = worldPosition.x / TILE_SIZE;
+      const tileY = worldPosition.y / TILE_SIZE;
+
+      // 1. Chercher un coloniste
+
+      const selectedColonist = Colonists.selectAt(
+        tileX,
+        tileY
+      );
+
+      if (selectedColonist) {
+        notifySelection(selectedColonist);
+        return;
+      }
+
+      // 2. Récupérer l'ordre actif
+
+      const commandMode = window.ColonyUI
+        ? window.ColonyUI.commandMode
+        : null;
+
+      const colonist = Colonists.getSelected();
+
+      // Déplacement manuel libre vers la case touchée.
+      if (commandMode === "move") {
+        if (!colonist) {
+          showMessage("Sélectionne un coloniste avant de choisir sa destination.");
+          return;
+        }
+        const path = findWalkPath(colonist.x, colonist.y, tileX, tileY);
+        if (!path) {
+          showMessage("Destination inaccessible : choisis une case libre.");
+          return;
+        }
+        Colonists.setPath(colonist.id, path);
+        window.ColonyUI.commandMode = null;
+        showMessage(colonist.name + " se déplace vers la destination.");
+        window.dispatchEvent(new CustomEvent("colonistordergiven"));
+        return;
+      }
+
+      // 3. Traiter l'ordre de coupe
+
+      if (commandMode === "harvest") {
+
+        if (!colonist) {
+          showMessage("Sélectionne un coloniste.");
+          return;
+        }
+
+        const success = handleHarvest(
+          colonist,
+          tileX,
+          tileY
+        );
+
+        if (success) {
+          window.dispatchEvent(
+            new CustomEvent("colonistordergiven")
+          );
+        }
+
+        return;
+      }
+
+      if (commandMode === "mine") {
+        if (!colonist) {
+          showMessage("Sélectionne un coloniste.");
+          return;
+        }
+        const success = handleMining(colonist, tileX, tileY);
+        if (success) window.dispatchEvent(new CustomEvent("colonistordergiven"));
+        return;
+      }
+
+      // 4. Terrain touché sans ordre : désélection
+
+      if (!commandMode) {
+        Colonists.deselect();
+        notifyDeselection();
+        return;
+      }
+
+      showMessage("Cet ordre n'est pas encore disponible.");
+    });
+  }
+
+  // INITIALISATION
+
+  function initialize(config = {}) {
+
+    stop();
+
+    canvas = document.getElementById("world");
+
+    if (!canvas || !checkModules()) {
+      return false;
+    }
+
+    try {
+
+      World.generate();
+
+      resetSystems();
+      if (window.GroundItems) GroundItems.seedStartingSupplies();
+
+      // Récupération des choix de races
+      // Accepte un tableau ou un objet contenant colonists.
+
+      let colonistConfig = [];
+
+      if (Array.isArray(config)) {
+        colonistConfig = config;
+
+      } else if (
+        config &&
+        Array.isArray(config.colonists)
+      ) {
+        colonistConfig = config.colonists;
+      }
+
+      // Création des trois fondateurs avec leurs races choisies.
+
+      Colonists.initialize(colonistConfig);
+
+      Animals.initialize();
+
+      Camera.init(canvas);
+      Renderer.init(canvas, Camera);
+
+      setupSelection();
+
+      resize();
+
+      window.removeEventListener("resize", resize);
+      window.addEventListener("resize", resize);
+
+      gameTime = 0;
+      gameSpeed = 1;
+      lastFrame = 0;
+      paused = false;
+      running = true;
+
+      animationId = requestAnimationFrame(loop);
+
+      console.log("Colony Origins : moteur initialisé.");
+
+      return true;
+
+    } catch (error) {
+
+      running = false;
+
+      console.error(
+        "Erreur d'initialisation :",
+        error
+      );
+
+      return false;
+    }
+  }
+
+  // BOUCLE PRINCIPALE
+
+  function loop(timestamp) {
+
+    if (!running) return;
+
+    if (!lastFrame) {
+      lastFrame = timestamp;
+    }
+
+    const realDelta = Math.min(
+      (timestamp - lastFrame) / 1000,
+      MAX_DELTA
+    );
+
+    lastFrame = timestamp;
+
+    if (!paused) {
+
+      gameTime += realDelta * gameSpeed;
+
+      Colonists.update(realDelta, gameSpeed);
+      Animals.update(realDelta, gameSpeed);
+      Jobs.update(realDelta, gameSpeed);
+
+      if (window.Food) {
+        Food.update(realDelta, gameSpeed);
+      }
+    }
+
+    Renderer.draw();
+
+    animationId = requestAnimationFrame(loop);
+  }
+
+  // ARRÊTER LE COLONISTE SÉLECTIONNÉ
+
+  function stopSelectedColonist() {
+
+    const colonist = Colonists.getSelected();
+
+    if (!colonist) {
+      showMessage("Aucun coloniste sélectionné.");
+      return false;
+    }
+
+    Colonists.clearJob(colonist.id);
+
+    if (window.ColonyUI) {
+      window.ColonyUI.commandMode = null;
+    }
+
+    showMessage(colonist.name + " s'arrête.");
+
+    return true;
+  }
+
+  // PAUSE
+
+  function togglePause() {
+    paused = !paused;
+    lastFrame = 0;
+    return paused;
+  }
+
+  function pause() {
+    paused = true;
+    lastFrame = 0;
+  }
+
+  function resume() {
+    paused = false;
+    lastFrame = 0;
+  }
+
+  // VITESSE
+
+  function setSpeed(value) {
+
+    const speed = Number(value);
+
+    if (!Number.isFinite(speed)) {
+      return gameSpeed;
+    }
+
+    gameSpeed = Math.max(
+      0.25,
+      Math.min(3, speed)
+    );
+
+    return gameSpeed;
+  }
+
+  function stop() {
+
+    running = false;
+
+    if (animationId !== null) {
+      cancelAnimationFrame(animationId);
+      animationId = null;
+    }
+
+    window.removeEventListener("resize", resize);
+  }
+
+  return {
+    initialize,
+    pause,
+    resume,
+    togglePause,
+    setSpeed,
+    getSpeed: () => gameSpeed,
+    getTime: () => gameTime,
+    isPaused: () => paused,
+    isRunning: () => running,
+    stopSelectedColonist,
+    stop
+  };
+
+})();

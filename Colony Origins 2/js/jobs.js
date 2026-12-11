@@ -1,0 +1,887 @@
+
+"use strict";
+
+window.Jobs = (() => {
+
+  let jobs = [];
+  let nextJobId = 1;
+  let enabled = true;
+
+  const priorities = {
+    harvesting: 3,
+    crafting: 3
+  };
+
+  const WORK_SKILLS = {
+    harvesting: "plants",
+    crafting: "crafting"
+  };
+
+  // --------------------------------------------------
+  // OUTILS
+  // --------------------------------------------------
+
+  function getColonists() {
+    return window.Colonists
+      ? Colonists.getAll()
+      : [];
+  }
+
+  function getSkill(colonist, skill) {
+    if (!colonist || !colonist.skills) return 0;
+    return Number(colonist.skills[skill]) || 0;
+  }
+
+  function distance(a, b) {
+    return Math.hypot(
+      a.x - b.x,
+      a.y - b.y
+    );
+  }
+
+  function isNearTarget(colonist, target) {
+
+    if (!colonist || !target) return false;
+
+    const colonistTileX = Math.floor(colonist.x);
+    const colonistTileY = Math.floor(colonist.y);
+
+    const d =
+      Math.abs(colonistTileX - target.x) +
+      Math.abs(colonistTileY - target.y);
+
+    return d <= 1;
+  }
+
+  function getJobById(id) {
+    return jobs.find(job => job.id === id) || null;
+  }
+
+  function createJob(data) {
+
+    const job = {
+      id: nextJobId++,
+      status: "available",
+      assignedTo: null,
+      progress: 0,
+      manual: true,
+      createdAt: Date.now(),
+      ...data
+    };
+
+    jobs.push(job);
+
+    return job;
+  }
+
+  // --------------------------------------------------
+  // CHEMIN A*
+  // --------------------------------------------------
+
+  function findPath(startX, startY, endX, endY) {
+
+    if (!window.World) return null;
+
+    const start = {
+      x: Math.floor(startX),
+      y: Math.floor(startY)
+    };
+
+    const end = {
+      x: Math.floor(endX),
+      y: Math.floor(endY)
+    };
+
+    if (!World.isWalkable(end.x, end.y)) {
+      return null;
+    }
+
+    const key = (x, y) => `${x},${y}`;
+
+    const heuristic = (a, b) =>
+      Math.abs(a.x - b.x) +
+      Math.abs(a.y - b.y);
+
+    const open = [{
+      x: start.x,
+      y: start.y,
+      g: 0,
+      f: heuristic(start, end),
+      parent: null
+    }];
+
+    const visited = new Map();
+
+    let iterations = 0;
+
+    while (
+      open.length > 0 &&
+      iterations < 5000
+    ) {
+
+      iterations++;
+
+      open.sort((a, b) => a.f - b.f);
+
+      const current = open.shift();
+
+      const currentKey = key(
+        current.x,
+        current.y
+      );
+
+      if (visited.has(currentKey)) continue;
+
+      visited.set(currentKey, current);
+
+      if (
+        current.x === end.x &&
+        current.y === end.y
+      ) {
+
+        const path = [];
+        let node = current;
+
+        while (node && node.parent) {
+
+          path.unshift({
+            x: node.x + 0.5,
+            y: node.y + 0.5
+          });
+
+          node = node.parent;
+        }
+
+        return path;
+      }
+
+      const directions = [
+        { x: 1, y: 0 },
+        { x: -1, y: 0 },
+        { x: 0, y: 1 },
+        { x: 0, y: -1 }
+      ];
+
+      for (const direction of directions) {
+
+        const nx = current.x + direction.x;
+        const ny = current.y + direction.y;
+
+        const nextKey = key(nx, ny);
+
+        if (
+          visited.has(nextKey) ||
+          !World.isWalkable(nx, ny)
+        ) {
+          continue;
+        }
+
+        const g = current.g + 1;
+
+        open.push({
+          x: nx,
+          y: ny,
+          g,
+          f: g + heuristic(
+            { x: nx, y: ny },
+            end
+          ),
+          parent: current
+        });
+      }
+    }
+
+    return null;
+  }
+
+  // --------------------------------------------------
+  // CHEMIN JUSQU'À UNE CIBLE
+  // --------------------------------------------------
+
+  function findWorkPath(colonist, target) {
+
+    if (!colonist || !target || !window.World) {
+      return null;
+    }
+
+    const spots = [
+      { x: target.x, y: target.y - 1 },
+      { x: target.x, y: target.y + 1 },
+      { x: target.x - 1, y: target.y },
+      { x: target.x + 1, y: target.y }
+    ];
+
+    let bestPath = null;
+
+    for (const spot of spots) {
+
+      if (
+        !World.isWalkable(
+          Math.floor(spot.x),
+          Math.floor(spot.y)
+        )
+      ) {
+        continue;
+      }
+
+      const path = findPath(
+        colonist.x,
+        colonist.y,
+        spot.x,
+        spot.y
+      );
+
+      if (
+        path !== null &&
+        (
+          bestPath === null ||
+          path.length < bestPath.length
+        )
+      ) {
+        bestPath = path;
+      }
+    }
+
+    return bestPath;
+  }
+
+  // --------------------------------------------------
+  // LIBÉRER UNE TÂCHE
+  // --------------------------------------------------
+
+  function releaseJob(jobOrId) {
+
+    const job = typeof jobOrId === "object"
+      ? jobOrId
+      : getJobById(jobOrId);
+
+    if (!job) return false;
+
+    const previousColonistId = job.assignedTo;
+
+    if (
+      job.type === "crafting" &&
+      window.Crafting
+    ) {
+      Crafting.releaseOrder(
+        job.orderId,
+        previousColonistId
+      );
+    }
+
+    if (
+      job.type === "harvesting" &&
+      job.target
+    ) {
+      job.target.reserved = false;
+    }
+
+    const colonist = getColonists().find(c =>
+      c.id === previousColonistId
+    );
+
+    if (colonist && colonist.job === job) {
+
+      colonist.job = null;
+      colonist.path = [];
+      colonist.state = "idle";
+      colonist.workProgress = 0;
+    }
+
+    job.status = "cancelled";
+    job.assignedTo = null;
+
+    return true;
+  }
+
+  // --------------------------------------------------
+  // ATTRIBUER UN ORDRE MANUEL
+  // --------------------------------------------------
+
+  function assignManualJob(colonistId, job, target) {
+
+    if (!enabled || !window.Colonists) {
+      return false;
+    }
+
+    const colonist = Colonists.getById(colonistId);
+
+    if (
+      !colonist ||
+      colonist.health <= 0 ||
+      !job ||
+      !target
+    ) {
+      return false;
+    }
+
+    const path = findWorkPath(colonist, target);
+
+    if (path === null) {
+      return false;
+    }
+
+    if (colonist.job) {
+      releaseJob(colonist.job);
+    }
+
+    job.status = "working";
+    job.assignedTo = colonistId;
+
+    Colonists.setPath(colonistId, path);
+    Colonists.assignJob(colonistId, job);
+
+    return true;
+  }
+
+  // --------------------------------------------------
+  // ORDRE : COUPER UN ARBRE
+  // --------------------------------------------------
+
+  function orderHarvest(colonistId, treeId) {
+
+    if (!window.World || !window.Colonists) {
+      return false;
+    }
+
+    const colonist = Colonists.getById(colonistId);
+
+    const tree = World.getTrees().find(t =>
+      t.id === treeId &&
+      t.alive &&
+      t.wood > 0
+    );
+
+    if (
+      !colonist ||
+      colonist.health <= 0 ||
+      !tree ||
+      tree.reserved
+    ) {
+      return false;
+    }
+
+    const path = findWorkPath(colonist, tree);
+
+    if (path === null) {
+      return false;
+    }
+
+    if (colonist.job) {
+      releaseJob(colonist.job);
+    }
+
+    const job = createJob({
+      type: "harvesting",
+      target: tree,
+      skill: "plants",
+      priority: 4,
+      manual: true
+    });
+
+    tree.reserved = true;
+
+    return assignManualJob(
+      colonistId,
+      job,
+      tree
+    );
+  }
+
+  // --------------------------------------------------
+  // ORDRE : MINER UN ROCHER
+  // --------------------------------------------------
+
+  function orderMining(colonistId, rockId) {
+    if (!window.World || !window.Colonists) return false;
+    const colonist = Colonists.getById(colonistId);
+    const rock = World.getRocks().find(r =>
+      r.id === rockId && r.alive && (r.stone > 0 || r.ironOre > 0)
+    );
+    if (!colonist || colonist.health <= 0 || !rock || rock.reserved) return false;
+    const path = findWorkPath(colonist, rock);
+    if (path === null) return false;
+    if (colonist.job) releaseJob(colonist.job);
+    const job = createJob({
+      type: "mining",
+      target: rock,
+      skill: "mining",
+      priority: 4,
+      manual: true
+    });
+    rock.reserved = true;
+    return assignManualJob(colonistId, job, rock);
+  }
+
+  // --------------------------------------------------
+  // ORDRE : FABRIQUER
+  // --------------------------------------------------
+
+  function orderCrafting(colonistId, orderId) {
+
+    if (
+      !window.Crafting ||
+      !window.Construction
+    ) {
+      return false;
+    }
+
+    const colonist = Colonists.getById(colonistId);
+    const order = Crafting.getOrder(orderId);
+
+    if (
+      !colonist ||
+      colonist.health <= 0 ||
+      !order ||
+      order.status === "completed" ||
+      order.status === "cancelled"
+    ) {
+      return false;
+    }
+
+    const recipe = Crafting.getRecipe(order.recipeId);
+
+    if (!recipe) return false;
+
+    const workstation = Construction.getAll().find(building =>
+      building.built &&
+      building.workstation === recipe.workstation
+    );
+
+    if (!workstation) return false;
+
+    const skillName = recipe.skill || "crafting";
+
+    if (getSkill(colonist, skillName) <= 0) {
+      return false;
+    }
+
+    const path = findWorkPath(colonist, workstation);
+
+    if (path === null) return false;
+
+    if (colonist.job) {
+      releaseJob(colonist.job);
+    }
+
+    if (!Crafting.claimOrder(orderId, colonistId)) {
+      return false;
+    }
+
+    const job = createJob({
+      type: "crafting",
+      orderId,
+      recipeId: order.recipeId,
+      target: workstation,
+      skill: skillName,
+      priority: 4,
+      workRequired: recipe.work,
+      manual: true
+    });
+
+    return assignManualJob(
+      colonistId,
+      job,
+      workstation
+    );
+  }
+
+  // --------------------------------------------------
+  // TERMINER UNE TÂCHE
+  // --------------------------------------------------
+
+  function completeJob(job) {
+
+    if (!job) return false;
+
+    const colonist = getColonists().find(c =>
+      c.id === job.assignedTo
+    );
+
+    if (colonist && colonist.job === job) {
+
+      colonist.job = null;
+      colonist.path = [];
+      colonist.state = "idle";
+      colonist.workProgress = 0;
+    }
+
+    if (
+      job.type === "harvesting" &&
+      job.target
+    ) {
+      job.target.reserved = false;
+    }
+
+    job.status = "completed";
+    job.assignedTo = null;
+
+    return true;
+  }
+
+  // --------------------------------------------------
+  // TRAVAIL : RÉCOLTE
+  // --------------------------------------------------
+
+  function updateHarvesting(job, colonist, dt, speed) {
+
+    const tree = job.target;
+
+    if (
+      !tree ||
+      !tree.alive ||
+      tree.wood <= 0
+    ) {
+      completeJob(job);
+      return;
+    }
+
+    if (!isNearTarget(colonist, tree)) return;
+
+    const skill = Math.max(
+      1,
+      getSkill(colonist, "plants")
+    );
+
+    job.progress += dt * speed * skill;
+
+    colonist.workAnimation =
+      (colonist.workAnimation || 0) + dt * speed * 4;
+
+    if (job.progress >= 3) {
+
+      const amount = Math.min(5, tree.wood);
+
+      if (window.GroundItems) {
+        GroundItems.add("wood", amount, tree.x, tree.y);
+      } else if (window.Resources) {
+        Resources.add("wood", amount);
+      }
+
+      tree.wood -= amount;
+      job.progress = 0;
+
+      if (tree.wood <= 0) {
+
+        World.removeTree(tree.id);
+        completeJob(job);
+      }
+    }
+  }
+
+  // --------------------------------------------------
+  // TRAVAIL : EXTRACTION DE PIERRE ET DE MINERAI
+  // --------------------------------------------------
+
+  function updateMining(job, colonist, dt, speed) {
+    const rock = job.target;
+    if (!rock || !rock.alive || (rock.stone <= 0 && rock.ironOre <= 0)) {
+      if (rock && rock.alive) World.removeRock(rock.id);
+      completeJob(job);
+      return;
+    }
+    if (!isNearTarget(colonist, rock)) return;
+    const skill = Math.max(1, getSkill(colonist, "mining"));
+    job.progress += dt * speed * skill;
+    colonist.workAnimation = (colonist.workAnimation || 0) + dt * speed * 5;
+    if (job.progress < 3.5) return;
+    job.progress = 0;
+    if (rock.kind === "iron" && rock.ironOre > 0) {
+      const amount = Math.min(3, rock.ironOre);
+      if (window.GroundItems) GroundItems.add("iron_ore", amount, rock.x, rock.y);
+      else if (window.Resources) Resources.add("iron_ore", amount);
+      rock.ironOre -= amount;
+    } else {
+      const amount = Math.min(4, rock.stone);
+      if (window.GroundItems) GroundItems.add("stone", amount, rock.x, rock.y);
+      else if (window.Resources) Resources.add("stone", amount);
+      rock.stone -= amount;
+    }
+    if (rock.stone <= 0 && rock.ironOre <= 0) {
+      World.removeRock(rock.id);
+      completeJob(job);
+    }
+  }
+
+  // --------------------------------------------------
+  // TRAVAIL : FABRICATION
+  // --------------------------------------------------
+
+  function updateCrafting(job, colonist, dt, speed) {
+
+    if (
+      !window.Crafting ||
+      !window.Construction
+    ) {
+      releaseJob(job);
+      return;
+    }
+
+    const workstation = Construction.getById(
+      job.target.id
+    );
+
+    if (!workstation) {
+      releaseJob(job);
+      return;
+    }
+
+    if (!isNearTarget(colonist, job.target)) return;
+
+    const order = Crafting.getOrder(job.orderId);
+
+    if (!order) {
+      completeJob(job);
+      return;
+    }
+
+    const skill = Math.max(
+      1,
+      getSkill(colonist, job.skill || "crafting")
+    );
+
+    const workAmount = dt * speed * skill;
+
+    colonist.workAnimation =
+      (colonist.workAnimation || 0) + dt * speed * 4;
+
+    const result = Crafting.workOnOrder(
+      job.orderId,
+      workAmount,
+      colonist.id
+    );
+
+    const updatedOrder = Crafting.getOrder(job.orderId);
+
+    if (
+      !updatedOrder ||
+      updatedOrder.status === "completed"
+    ) {
+      completeJob(job);
+      return;
+    }
+
+    if (result === false) {
+      releaseJob(job);
+    }
+  }
+
+  // --------------------------------------------------
+  // ANNULER UNE TÂCHE
+  // --------------------------------------------------
+
+  function cancelJob(jobOrId) {
+
+    const job = typeof jobOrId === "object"
+      ? jobOrId
+      : getJobById(jobOrId);
+
+    if (!job) return false;
+
+    const colonistId = job.assignedTo;
+
+    if (
+      job.type === "crafting" &&
+      window.Crafting
+    ) {
+      Crafting.cancelOrder(job.orderId);
+    }
+
+    if (
+      job.type === "harvesting" &&
+      job.target
+    ) {
+      job.target.reserved = false;
+    }
+
+    const colonist = getColonists().find(c =>
+      c.id === colonistId
+    );
+
+    if (colonist && colonist.job === job) {
+
+      colonist.job = null;
+      colonist.path = [];
+      colonist.state = "idle";
+      colonist.workProgress = 0;
+    }
+
+    job.status = "cancelled";
+    job.assignedTo = null;
+
+    return true;
+  }
+
+  // --------------------------------------------------
+  // MISE À JOUR
+  // --------------------------------------------------
+
+  function update(dt, speed = 1) {
+
+    if (!enabled) return;
+
+    const delta = Math.max(
+      0,
+      Math.min(Number(dt) || 0, 0.05)
+    );
+
+    const gameSpeed = Math.max(
+      0,
+      Number(speed) || 0
+    );
+
+    const colonists = getColonists();
+
+    // Aucune génération ni attribution automatique.
+    // Seuls les ordres manuels sont exécutés.
+
+    for (const job of jobs) {
+
+      if (
+        job.status !== "working" ||
+        !job.assignedTo
+      ) {
+        continue;
+      }
+
+      const colonist = colonists.find(c =>
+        c.id === job.assignedTo
+      );
+
+      if (!colonist) {
+        releaseJob(job);
+        continue;
+      }
+
+      if (colonist.path && colonist.path.length > 0) {
+        continue;
+      }
+
+      if (job.type === "harvesting") {
+
+        updateHarvesting(
+          job,
+          colonist,
+          delta,
+          gameSpeed
+        );
+      }
+
+      if (job.type === "mining") {
+        updateMining(job, colonist, delta, gameSpeed);
+      }
+
+      if (job.type === "crafting") {
+
+        updateCrafting(
+          job,
+          colonist,
+          delta,
+          gameSpeed
+        );
+      }
+    }
+
+    jobs = jobs.filter(job =>
+      job.status !== "completed" &&
+      job.status !== "cancelled"
+    );
+  }
+
+  // --------------------------------------------------
+  // PRIORITÉS
+  // --------------------------------------------------
+
+  function setPriority(type, value) {
+
+    if (!(type in priorities)) return false;
+
+    const priority = Number(value);
+
+    if (!Number.isFinite(priority)) return false;
+
+    priorities[type] = Math.max(
+      1,
+      Math.min(4, Math.floor(priority))
+    );
+
+    return true;
+  }
+
+  function getPriorities() {
+    return { ...priorities };
+  }
+
+  // --------------------------------------------------
+  // STATISTIQUES
+  // --------------------------------------------------
+
+  function getAll() {
+    return jobs;
+  }
+
+  function getStatistics() {
+
+    return {
+      total: jobs.length,
+
+      available: jobs.filter(job =>
+        job.status === "available"
+      ).length,
+
+      working: jobs.filter(job =>
+        job.status === "working"
+      ).length
+    };
+  }
+
+  // --------------------------------------------------
+  // ACTIVATION
+  // --------------------------------------------------
+
+  function setEnabled(value) {
+    enabled = Boolean(value);
+  }
+
+  // --------------------------------------------------
+  // RÉINITIALISATION
+  // --------------------------------------------------
+
+  function reset() {
+
+    jobs = [];
+    nextJobId = 1;
+    enabled = true;
+
+    priorities.harvesting = 3;
+    priorities.crafting = 3;
+  }
+
+  // --------------------------------------------------
+  // API PUBLIQUE
+  // --------------------------------------------------
+
+  return {
+
+    update,
+
+    getAll,
+    getJobById,
+    getStatistics,
+
+    setPriority,
+    getPriorities,
+    setEnabled,
+
+    orderHarvest,
+    orderMining,
+    orderCrafting,
+
+    releaseJob,
+    cancelJob,
+    completeJob,
+
+    reset
+  };
+
+})();
