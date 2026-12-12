@@ -426,7 +426,7 @@ window.Game = (() => {
 
       resetSystems();
       if (window.GroundItems) GroundItems.seedStartingSupplies();
-      if (window.ColonyStorage) ColonyStorage.createZone("stockpile",97,97,6,6);
+      if (window.ColonyStorage) ColonyStorage.createZone("stockpile",97,97,8,8);
 
       // Récupération des choix de races
       // Accepte un tableau ou un objet contenant colonists.
