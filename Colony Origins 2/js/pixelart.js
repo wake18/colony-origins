@@ -451,7 +451,24 @@ window.PixelArt = (() => {
 
     rect(ctx, ox + 4, oy + 34, 32, 4, "rgba(16,20,16,0.28)");
 
-    if (type === "floor") {
+    if (type === "farmPlot") {
+      rect(ctx, ox + 2, oy + 5, 36, 31, "#4b3828");
+      rect(ctx, ox + 4, oy + 7, 32, 27, "#79563a");
+      for (let row = 0; row < 3; row++) {
+        const y = oy + 11 + row * 8;
+        rect(ctx, ox + 6, y, 28, 2, "#5b422e");
+        const growth = Math.max(0, Math.min(1, (Number(building.growth) || 0) / 100));
+        for (let plant = 0; plant < 5; plant++) {
+          const x = ox + 8 + plant * 6;
+          const height = Math.round(2 + growth * 8);
+          rect(ctx, x + 1, y - height, 2, height + 1, growth > 0.65 ? "#4c8b3c" : "#6e8a43");
+          if (growth > 0.8) {
+            px(ctx, x - 1, y - height, "#8bb85a", 4, 2);
+          }
+        }
+      }
+      rect(ctx, ox + 3, oy + 4, 34, 2, "#9a764c");
+    } else if (type === "floor") {
       // Plancher bois clair
       rect(ctx, ox + 0, oy + 0, 40, 40, "#6a4a30");
       rect(ctx, ox + 2, oy + 2, 36, 36, "#a07848");
