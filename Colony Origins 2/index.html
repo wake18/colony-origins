@@ -568,6 +568,8 @@ window.addEventListener("load", function() {
   }
 
   function closeRosterPanels() {
+    ColonyUI.researchOpen=false;
+    researchPanel.classList.remove("visible");
     ColonyUI.colonistsOpen=false;
     ColonyUI.wildlifeOpen=false;
     colonistsRosterPanel.classList.remove("visible");
