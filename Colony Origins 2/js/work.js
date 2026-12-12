@@ -6,6 +6,7 @@ window.Work = (() => {
     { id:"hauling", label:"Transport", skill:null },
     { id:"mining", label:"Minage", skill:"mining" },
     { id:"plants", label:"Récolte", skill:"plants" },
+    { id:"farming", label:"Agriculture", skill:"farming" },
     { id:"crafting", label:"Artisanat", skill:"crafting" },
     { id:"cooking", label:"Cuisine", skill:"cooking" },
     { id:"medical", label:"Soins", skill:"medicine" },
