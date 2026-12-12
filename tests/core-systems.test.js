@@ -28,6 +28,7 @@ function reset() {
   Food.reset();
   Jobs.reset();
   Colonists.initialize([]);
+  for (const colonist of Colonists.getAll()) colonist.needs.hunger = 1000;
   Work.initialize();
   Animals.initialize();
   Raiders.initialize();
@@ -94,7 +95,8 @@ reset();
   assert.equal(Construction.hasWorkstation("stove"),true);
   Food.add("rawMeat",10);
   const order=Crafting.addOrder("simpleMeal",1);
-  tick(20000);
+  for (const colonist of Colonists.getAll()) colonist.needs.hunger = 1000;
+  tick(1500);
   assert.equal(Crafting.getOrder(order.id).status,"completed");
   assert.equal(Food.getAvailable("meals"),2);
 }
@@ -103,7 +105,8 @@ reset();
 {
   const rabbit=Animals.add("rabbit",104.5,99.5);
   assert.equal(Jobs.designateHunt(rabbit.id),true);
-  tick(8000);
+  for (const colonist of Colonists.getAll()) colonist.needs.hunger = 1000;
+  tick(1500);
   assert.equal(rabbit.alive,false);
   assert.ok(Food.getAvailable("rawMeat")>=5);
 
