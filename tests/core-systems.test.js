@@ -135,10 +135,20 @@ reset();
 {
   const c=Colonists.getAll()[0];
   const tree=nearestTree();
-  Jobs.orderMove(c.id,102,100);
-  Jobs.orderHarvest(c.id,tree.id);
-  const plan=Construction.plan("wall",105,100);
-  Jobs.designateBuild(plan.id);
+  const moveTarget = [];
+  for(let y=95;y<=105;y++)for(let x=95;x<=112;x++) {
+    if(World.isWalkable(x,y)&&Math.hypot(x-c.x,y-c.y)>2)moveTarget.push({x,y});
+  }
+  moveTarget.sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y));
+  assert.ok(moveTarget.length>0);
+  assert.equal(Jobs.orderMove(c.id,moveTarget[0].x,moveTarget[0].y),true);
+  assert.equal(Jobs.orderHarvest(c.id,tree.id),true);
+  const buildSpot=[];
+  for(let y=95;y<=110;y++)for(let x=105;x<=118;x++)if(World.isWalkable(x,y))buildSpot.push({x,y});
+  assert.ok(buildSpot.length>0);
+  const plan=Construction.plan("wall",buildSpot[0].x,buildSpot[0].y);
+  assert.ok(plan);
+  assert.equal(Jobs.designateBuild(plan.id),true);
   GroundItems.seedStartingSupplies();
   const snapshot={
     world:World.getState(),colonists:Colonists.getState(),resources:Resources.getAll(),
