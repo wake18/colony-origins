@@ -245,6 +245,17 @@ window.Game = (() => {
         return;
       }
 
+      if (commandMode === "haul") {
+        if (!colonist) { showMessage("Sélectionne un coloniste avant de transporter."); return; }
+        const items = window.GroundItems ? GroundItems.getAt(Math.floor(tileX),Math.floor(tileY)) : [];
+        const item = items.find(entry => !entry.reserved && window.Resources && Resources.exists(entry.type));
+        if (!item) { showMessage("Aucune ressource transportable sur cette case."); return; }
+        const ok = Jobs.orderHaul(colonist.id,item.id);
+        showMessage(ok ? "Transport ajouté à la file de " + colonist.name + "." : "Impossible d'atteindre ou de transporter cette ressource.");
+        if (ok) window.dispatchEvent(new CustomEvent("colonistordergiven"));
+        return;
+      }
+
       if (commandMode === "hunt") {
         if (!colonist) { showMessage("Sélectionne un coloniste avant de chasser."); return; }
         const animal = Animals.getAll().find(a => Math.floor(a.x) === Math.floor(tileX) && Math.floor(a.y) === Math.floor(tileY));
