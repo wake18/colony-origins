@@ -111,7 +111,7 @@ window.Game = (() => {
     if (success) {
 
       showMessage(
-        colonist.name + " va couper cet arbre."
+        "Ordre de coupe ajouté à la file de " + colonist.name + "."
       );
 
       if (window.ColonyUI) {
@@ -142,7 +142,7 @@ window.Game = (() => {
     }
     const success = Jobs.orderMining(colonist.id, rock.id);
     if (success) {
-      showMessage(colonist.name + " commence à miner.");
+      showMessage("Ordre de minage ajouté à la file de " + colonist.name + ".");
       if (window.ColonyUI) window.ColonyUI.commandMode = null;
       return true;
     }
@@ -240,7 +240,7 @@ window.Game = (() => {
           return;
         }
         window.ColonyUI.commandMode = null;
-        showMessage(colonist.name + " se déplace vers la destination.");
+        showMessage("Destination ajoutée à la file de " + colonist.name + ".");
         window.dispatchEvent(new CustomEvent("colonistordergiven"));
         return;
       }
