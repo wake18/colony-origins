@@ -57,6 +57,27 @@ window.Game = (() => {
     return true;
   }
 
+  function resetInterfaceState() {
+    if (window.ColonyUI) {
+      Object.assign(ColonyUI, {
+        commandMode: null,
+        panelDismissed: false,
+        craftingOpen: false,
+        workOpen: false,
+        constructionOpen: false,
+        buildType: null,
+        storageType: null,
+        storageOpen: false,
+        colonistsOpen: false,
+        wildlifeOpen: false
+      });
+    }
+    for (const id of ["colonistPanel","craftingPanel","workPanel","constructionPanel","storagePanel","colonistsPanel","wildlifePanel"]) {
+      const element = document.getElementById(id);
+      if (element) element.classList.remove("visible");
+    }
+  }
+
   function resetSystems() {
     if (window.Resources) Resources.reset();
     if (window.GroundItems) GroundItems.reset();
@@ -391,6 +412,7 @@ window.Game = (() => {
   function initialize(config = {}) {
 
     stop();
+    resetInterfaceState();
 
     canvas = document.getElementById("world");
 
