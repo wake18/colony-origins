@@ -9,7 +9,7 @@ const vm = require("node:vm");
 const jsRoot = path.resolve(__dirname, "..", "Colony Origins 2", "js");
 const modules = [
   "world.js", "camera.js", "colonists.js", "resources.js", "animals.js", "raiders.js", "social.js",
-  "work.js", "jobs.js", "crafting.js", "construction.js", "farming.js", "food.js",
+  "work.js", "jobs.js", "crafting.js", "construction.js", "research.js", "farming.js", "food.js",
   "storage.js", "grounditems.js"
 ];
 
@@ -26,6 +26,7 @@ function createGame() {
   context.GroundItems.reset();
   context.ColonyStorage.reset();
   context.Construction.reset();
+  context.Research.reset();
   context.Farming.reset();
   context.Crafting.reset();
   context.Food.reset();
@@ -47,6 +48,17 @@ function tick(game, count, { animals = false, food = false, raiders = false } = 
     if (food) game.Food.update(0.05, 1);
   }
 }
+
+test("un chercheur termine un projet depuis une table de recherche", () => {
+  const game=createGame();
+  game.Resources.add("wood",80);
+  game.Resources.add("stone",40);
+  assert.ok(game.Construction.place("researchBench",101,100));
+  assert.equal(game.Research.selectProject("stonecutting"),true);
+  tick(game,1000);
+  assert.equal(game.Research.isResearched("stonecutting"),true);
+  assert.equal(game.Research.getModifier("miningYield"),1.25);
+});
 
 test("les champs arrivent à maturité et sont récoltés automatiquement", () => {
   const game=createGame();
