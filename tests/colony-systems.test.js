@@ -9,7 +9,7 @@ const vm = require("node:vm");
 const jsRoot = path.resolve(__dirname, "..", "Colony Origins 2", "js");
 const modules = [
   "world.js", "camera.js", "colonists.js", "resources.js", "animals.js", "raiders.js", "social.js",
-  "work.js", "jobs.js", "crafting.js", "construction.js", "food.js",
+  "work.js", "jobs.js", "crafting.js", "construction.js", "farming.js", "food.js",
   "storage.js", "grounditems.js"
 ];
 
@@ -26,6 +26,7 @@ function createGame() {
   context.GroundItems.reset();
   context.ColonyStorage.reset();
   context.Construction.reset();
+  context.Farming.reset();
   context.Crafting.reset();
   context.Food.reset();
   context.Jobs.reset();
@@ -46,6 +47,27 @@ function tick(game, count, { animals = false, food = false, raiders = false } = 
     if (food) game.Food.update(0.05, 1);
   }
 }
+
+test("les champs arrivent à maturité et sont récoltés automatiquement", () => {
+  const game=createGame();
+  game.Resources.add("wood",10);
+  const plot=game.Construction.place("farmPlot",101,100);
+  assert.ok(plot);
+  game.Farming.update(180,1);
+  assert.equal(game.Farming.isMature(plot.id),true);
+  tick(game,200,{food:true});
+  assert.equal(game.Food.getAvailable("vegetables"),6);
+});
+
+test("un médecin soigne automatiquement les blessures d'un colon", () => {
+  const game=createGame();
+  const [patient,doctor]=game.Colonists.getAll();
+  game.Work.setPriority(doctor.id,"medical",1);
+  assert.equal(game.Colonists.takeDamage(patient.id,20,"arm"),true);
+  tick(game,1000);
+  assert.ok(patient.health>=95);
+  assert.equal(patient.injuries.length,0);
+});
 
 test("les priorités individuelles contrôlent les tâches désignées", () => {
   const game = createGame();
