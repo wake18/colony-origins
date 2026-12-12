@@ -367,6 +367,19 @@ window.Jobs = (() => {
       Colonists.assignJob(colonist.id,job);
     }
 
+    // Les commandes d'atelier en attente sont prises automatiquement selon la priorité Artisanat/Cuisine.
+    if (window.Crafting && window.Construction) {
+      for (const order of Crafting.getOrders().filter(item => item.status === "waiting")) {
+        const recipe = Crafting.getRecipe(order.recipeId);
+        if (!recipe || !Crafting.canCraft(recipe.id)) continue;
+        const workstation = Construction.getAll().find(building => building.built && building.workstation === recipe.workstation);
+        if (!workstation) continue;
+        const taskId = recipe.skill === "cooking" ? "cooking" : "crafting";
+        const colonist = Work.chooseColonist(taskId,workstation);
+        if (colonist) orderCrafting(colonist.id,order.id);
+      }
+    }
+
     // Le transport des ressources au sol est distribué selon la priorité Transport.
     if (window.GroundItems && window.Resources) {
       const looseItems = GroundItems.getAll()
