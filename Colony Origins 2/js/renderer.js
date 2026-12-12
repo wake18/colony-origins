@@ -343,6 +343,13 @@ window.Renderer = (() => {
       }
     }
 
+    if (window.Raiders) {
+      for (const raider of Raiders.getAll()) {
+        if (raider.x < left-1 || raider.x > right+1 || raider.y < top-1 || raider.y > bottom+1) continue;
+        objects.push({ y:raider.y, type:"raider", object:raider });
+      }
+    }
+
     if (window.Animals) {
 
       for (const animal of Animals.getAll()) {
@@ -836,6 +843,18 @@ window.Renderer = (() => {
         } else {
           drawBuilding(item.object);
         }
+      }
+
+      if (item.type === "raider") {
+        const x=item.object.x*TILE,y=item.object.y*TILE;
+        ctx.save();
+        ctx.fillStyle="rgba(20,15,15,.3)";ctx.fillRect(x+8,y+33,24,5);
+        ctx.fillStyle="#543d3a";ctx.fillRect(x+13,y+15,14,18);
+        ctx.fillStyle="#9b5147";ctx.fillRect(x+12,y+6,16,12);
+        ctx.fillStyle="#d7a58a";ctx.fillRect(x+16,y+8,8,7);
+        ctx.fillStyle="#29211f";ctx.fillRect(x+14,y+3,12,5);
+        ctx.fillStyle="#e9b5a2";ctx.fillRect(x+18,y+10,2,2);
+        ctx.restore();
       }
 
       if (item.type === "animal") {
