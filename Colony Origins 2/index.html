@@ -58,6 +58,14 @@
   <main id="game-area">
     <canvas id="world"></canvas>
 
+    <section id="colonistsRosterPanel" aria-label="Liste des colons">
+      <div class="craftingHeader"><div><strong>👤 Colons de la colonie</strong><small>Sélectionne un colon pour centrer la caméra et gérer ses ordres.</small></div><button id="closeColonistsRoster">✕</button></div>
+      <div id="colonistsRoster"></div>
+    </section>
+    <section id="wildlifePanel" aria-label="Faune et menaces">
+      <div class="craftingHeader"><div><strong>🐾 Faune et menaces</strong><small>Population animale et état des raids.</small></div><button id="closeWildlifePanel">✕</button></div>
+      <div id="wildlifeList"></div>
+    </section>
     <section id="storagePanel" aria-label="Zones de stockage">
       <div class="craftingHeader"><div><strong>📦 Zones de stockage</strong><small>Choisis un type puis place une zone 4 × 4 sur la carte.</small></div><button id="closeStoragePanel">✕</button></div>
       <div class="storageChoices"><button data-storage-type="stockpile">📦 Stockage classique</button><button data-storage-type="refrigerator">❄️ Réfrigérateur</button><button data-storage-type="freezer">🧊 Congélateur</button></div>
@@ -183,6 +191,10 @@ window.addEventListener("load", function() {
   const storagePanel = document.getElementById("storagePanel");
   const storageZones = document.getElementById("storageZones");
   const storageMessage = document.getElementById("storageMessage");
+  const colonistsRosterPanel = document.getElementById("colonistsRosterPanel");
+  const colonistsRoster = document.getElementById("colonistsRoster");
+  const wildlifePanel = document.getElementById("wildlifePanel");
+  const wildlifeList = document.getElementById("wildlifeList");
 
   window.ColonyUI = {
     commandMode: null,
@@ -192,7 +204,9 @@ window.addEventListener("load", function() {
     constructionOpen: false,
     buildType: null,
     storageType: null,
-    storageOpen: false
+    storageOpen: false,
+    colonistsOpen: false,
+    wildlifeOpen: false
   };
 
   panel.classList.remove("visible");
@@ -497,6 +511,8 @@ window.addEventListener("load", function() {
       ColonyUI.workOpen ||
       ColonyUI.constructionOpen ||
       ColonyUI.storageOpen ||
+      ColonyUI.colonistsOpen ||
+      ColonyUI.wildlifeOpen ||
       ColonyUI.commandMode !== null ||
       !colonist ||
       ColonyUI.panelDismissed ||
@@ -537,6 +553,61 @@ window.addEventListener("load", function() {
       "Plantes " + (skills.plants || 0) +
       " · Artisanat " + (skills.crafting || 0) +
       " · Cuisine " + (skills.cooking || 0);
+  }
+
+  function closeRosterPanels() {
+    ColonyUI.colonistsOpen=false;
+    ColonyUI.wildlifeOpen=false;
+    colonistsRosterPanel.classList.remove("visible");
+    wildlifePanel.classList.remove("visible");
+  }
+
+  function openColonistsPanel() {
+    closeRosterPanels();
+    ColonyUI.craftingOpen=false;ColonyUI.workOpen=false;ColonyUI.constructionOpen=false;ColonyUI.storageOpen=false;
+    ColonyUI.commandMode=null;ColonyUI.panelDismissed=true;
+    craftingPanel.classList.remove("visible");workPanel.classList.remove("visible");
+    constructionPanel.classList.remove("visible");storagePanel.classList.remove("visible");hidePanel();
+    ColonyUI.colonistsOpen=true;colonistsRosterPanel.classList.add("visible");
+    renderColonistsRoster();
+  }
+
+  function renderColonistsRoster() {
+    colonistsRoster.replaceChildren();
+    Colonists.getAll().forEach(colonist=>{
+      const button=document.createElement("button");
+      button.className="rosterColonist";
+      const status=colonist.state==="downed"?"À terre":colonist.state==="sleeping"?"Dort":colonist.state==="working"?"Au travail":colonist.state==="moving"?"En déplacement":"Inactif";
+      button.innerHTML="<strong>"+colonist.name+"</strong><small>"+status+" · Santé "+Math.round(colonist.health)+"% · Humeur "+Math.round(colonist.needs.mood)+"%</small>";
+      button.addEventListener("click",()=>{
+        Colonists.select(colonist.id);
+        Camera.centerOnTile(colonist.x,colonist.y);
+        closeRosterPanels();
+        ColonyUI.panelDismissed=false;
+        window.dispatchEvent(new CustomEvent("colonistselected",{detail:{colonistId:colonist.id}}));
+      });
+      colonistsRoster.appendChild(button);
+    });
+  }
+
+  function openWildlifePanel() {
+    closeRosterPanels();
+    ColonyUI.craftingOpen=false;ColonyUI.workOpen=false;ColonyUI.constructionOpen=false;ColonyUI.storageOpen=false;
+    ColonyUI.commandMode=null;ColonyUI.panelDismissed=true;
+    craftingPanel.classList.remove("visible");workPanel.classList.remove("visible");
+    constructionPanel.classList.remove("visible");storagePanel.classList.remove("visible");hidePanel();
+    ColonyUI.wildlifeOpen=true;wildlifePanel.classList.add("visible");
+    renderWildlife();
+  }
+
+  function renderWildlife() {
+    const stats=Animals.getStatistics();
+    const rows=Animals.getSpecies().map(type=>{
+      const info=Animals.getSpeciesInfo(type);
+      return "<div class='wildlifeRow'><strong>"+info.name+"</strong><span>"+(stats[type]||0)+" vivant(s)</span></div>";
+    }).join("");
+    const raid=Raiders.getStatistics();
+    wildlifeList.innerHTML=rows+"<div class='wildlifeThreat'><strong>Raids</strong><span>"+raid.raids+" raid(s) · "+raid.alive+" pillard(s) présent(s)</span></div>";
   }
 
   function openStoragePanel() {
@@ -929,6 +1000,7 @@ window.addEventListener("load", function() {
 
   window.addEventListener("raidevent", function(event) {
     showMessage("⚠️ RAID : " + event.detail.count + " pillard(s) arrivent près de la colonie !");
+    if(ColonyUI.wildlifeOpen)renderWildlife();
   });
 
   window.addEventListener("colonistselected", function() {
@@ -969,6 +1041,8 @@ window.addEventListener("load", function() {
     .addEventListener("click", closeConstructionPanel);
   document.getElementById("closeStoragePanel")
     .addEventListener("click", closeStoragePanel);
+  document.getElementById("closeColonistsRoster").addEventListener("click",closeRosterPanels);
+  document.getElementById("closeWildlifePanel").addEventListener("click",closeRosterPanels);
   document.querySelectorAll("[data-storage-type]").forEach(button=>button.addEventListener("click",()=>{
     ColonyUI.storageType=button.dataset.storageType;
     ColonyUI.storageOpen=false;
@@ -1110,6 +1184,14 @@ window.addEventListener("load", function() {
       }
       if (menu === "storage") {
         openStoragePanel();
+        return;
+      }
+      if (menu === "colonists") {
+        openColonistsPanel();
+        return;
+      }
+      if (menu === "animals") {
+        openWildlifePanel();
         return;
       }
 
