@@ -611,6 +611,7 @@ window.addEventListener("load", function() {
   }
 
   function openStoragePanel() {
+    closeRosterPanels();
     ColonyUI.storageOpen = true;
     ColonyUI.workOpen = false;
     ColonyUI.craftingOpen = false;
@@ -646,6 +647,7 @@ window.addEventListener("load", function() {
   }
 
   function openConstructionPanel() {
+    closeRosterPanels();
     ColonyUI.constructionOpen = true;
     ColonyUI.storageOpen = false;
     storagePanel.classList.remove("visible");
@@ -735,6 +737,7 @@ window.addEventListener("load", function() {
   }
 
   function openWorkPanel() {
+    closeRosterPanels();
     ColonyUI.constructionOpen = false;
     ColonyUI.storageOpen = false;
     constructionPanel.classList.remove("visible");
@@ -780,6 +783,7 @@ window.addEventListener("load", function() {
   };
 
   function openCraftingPanel() {
+    closeRosterPanels();
     ColonyUI.constructionOpen = false;
     ColonyUI.storageOpen = false;
     constructionPanel.classList.remove("visible");
@@ -1041,8 +1045,8 @@ window.addEventListener("load", function() {
     .addEventListener("click", closeConstructionPanel);
   document.getElementById("closeStoragePanel")
     .addEventListener("click", closeStoragePanel);
-  document.getElementById("closeColonistsRoster").addEventListener("click",closeRosterPanels);
-  document.getElementById("closeWildlifePanel").addEventListener("click",closeRosterPanels);
+  document.getElementById("closeColonistsRoster").addEventListener("click",()=>{closeRosterPanels();ColonyUI.panelDismissed=false;refreshPanel();});
+  document.getElementById("closeWildlifePanel").addEventListener("click",()=>{closeRosterPanels();ColonyUI.panelDismissed=false;refreshPanel();});
   document.querySelectorAll("[data-storage-type]").forEach(button=>button.addEventListener("click",()=>{
     ColonyUI.storageType=button.dataset.storageType;
     ColonyUI.storageOpen=false;
