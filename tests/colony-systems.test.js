@@ -214,7 +214,7 @@ test("les raids apparaissent et un ordre de combat élimine un pillard", () => {
   raider.x = candidates[0].x + 0.5;
   raider.y = candidates[0].y + 0.5;
   assert.equal(game.Jobs.orderAttack(colonist.id, raider.id), true);
-  tick(game, 12000, { raiders: true });
+  tick(game, 1000);
   assert.equal(raider.alive, false);
 
   const raidGame = createGame();
