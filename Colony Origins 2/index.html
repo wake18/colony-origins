@@ -110,6 +110,7 @@
     </div>
     <div id="colonistDetails">
       <div class="statLine"><span>Santé</span><span id="colonistHealth">100%</span></div>
+      <div class="statLine"><span>Blessures</span><span id="colonistInjuries">0</span></div>
       <div class="statLine"><span>Faim</span><span id="colonistHunger">100%</span></div>
       <div class="statLine"><span>Repos</span><span id="colonistRest">100%</span></div>
       <div class="statLine"><span>Humeur</span><span id="colonistMood">100%</span></div>
@@ -538,6 +539,7 @@ window.addEventListener("load", function() {
             : "Inactif";
 
     document.getElementById("colonistHealth").textContent = Math.round(colonist.health) + "%";
+    document.getElementById("colonistInjuries").textContent = String((colonist.injuries || []).length);
     document.getElementById("colonistHunger").textContent = Math.round(colonist.needs.hunger) + "%";
     document.getElementById("colonistRest").textContent = Math.round(colonist.needs.rest) + "%";
     document.getElementById("colonistSocial").textContent = Math.round(colonist.needs.social) + "%";
