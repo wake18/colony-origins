@@ -379,6 +379,8 @@ window.Jobs = (() => {
       Colonists.assignJob(colonist.id,job);
     }
 
+    dispatchMedicalJobs();
+
     // Les commandes d'atelier en attente sont prises automatiquement selon la priorité Artisanat/Cuisine.
     if (window.Crafting && window.Construction) {
       for (const order of Crafting.getOrders().filter(item => item.status === "waiting")) {
@@ -604,12 +606,41 @@ window.Jobs = (() => {
       const damage = 8 + getSkill(colonist,"hunting") * 2;
       Animals.damage(animal.id,damage);
       if (animal.alive && animal.aggression > 0) {
-        colonist.health = Math.max(1,colonist.health - Math.min(5,animal.aggression * 0.7));
+        Colonists.takeDamage(colonist.id,Math.min(5,animal.aggression*0.7),"torso");
       }
       if (!animal.alive && window.Food) {
         Food.butcher(animal.id);
         completeJob(job);
       }
+    }
+  }
+
+  function updateMedical(job,doctor,dt,speed) {
+    const patient=job.target;
+    if(!patient||patient.health>=100&&(!patient.injuries||patient.injuries.length===0)){completeJob(job);return;}
+    if(!isNearTarget(doctor,patient))return;
+    const skill=Math.max(1,getSkill(doctor,"medicine"));
+    job.progress+=dt*speed*skill;
+    if(job.progress<4)return;
+    job.progress=0;
+    const hasMedicine=window.Resources&&Resources.get("medicine")>0;
+    if(hasMedicine)Resources.remove("medicine",1);
+    Colonists.heal(patient.id,hasMedicine?22:7);
+    if(patient.health>=95&&(!patient.injuries||patient.injuries.length===0))completeJob(job);
+  }
+
+  function dispatchMedicalJobs() {
+    if(!window.Work||!window.Colonists)return;
+    for(const patient of getColonists()){
+      if(patient.health>=95&&(!patient.injuries||patient.injuries.length===0))continue;
+      if(jobs.some(job=>job.type==="medical"&&job.target&&job.target.id===patient.id&&(job.status==="working"||job.status==="queued")))continue;
+      const doctor=Work.chooseColonist("medical",patient,[patient.id]);
+      if(!doctor)continue;
+      const path=findWorkPath(doctor,patient);
+      if(path===null)continue;
+      const job=createJob({type:"medical",target:patient,skill:"medicine",priority:1,manual:false});
+      job.status="working";job.assignedTo=doctor.id;
+      Colonists.setPath(doctor.id,path);Colonists.assignJob(doctor.id,job);
     }
   }
 
@@ -1184,6 +1215,10 @@ window.Jobs = (() => {
 
       if (job.type === "attack") {
         updateAttack(job, colonist, delta, gameSpeed);
+      }
+
+      if (job.type === "medical") {
+        updateMedical(job, colonist, delta, gameSpeed);
       }
 
       if (job.type === "hauling") {
