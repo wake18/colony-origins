@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const jsRoot = path.resolve(__dirname, "..", "Colony Origins 2", "js");
 const modules = [
-  "world.js", "camera.js", "colonists.js", "resources.js", "animals.js",
+  "world.js", "camera.js", "colonists.js", "resources.js", "animals.js", "raiders.js",
   "work.js", "jobs.js", "crafting.js", "construction.js", "food.js",
   "storage.js", "grounditems.js"
 ];
@@ -35,11 +35,12 @@ function createGame() {
   return context;
 }
 
-function tick(game, count, { animals = false, food = false } = {}) {
+function tick(game, count, { animals = false, food = false, raiders = false } = {}) {
   for (let i = 0; i < count; i++) {
     game.Colonists.update(0.05, 1);
     if (animals) game.Animals.update(0.05, 1);
     game.Jobs.update(0.05, 1);
+    if (raiders) game.Raiders.update(0.05, 1, i * 0.05);
     if (food) game.Food.update(0.05, 1);
   }
 }
@@ -146,4 +147,36 @@ test("les ordres manuels restent en file et sont exécutés dans l'ordre", () =>
   tick(game, 5000);
   assert.equal(colonist.orderQueue.length, 0);
   assert.ok(Math.hypot(colonist.x-second.x,colonist.y-second.y) < 1.5);
+});
+
+
+test("les raids apparaissent et un ordre de combat élimine un pillard", () => {
+  const game = createGame();
+  const colonist = game.Colonists.getAll()[0];
+  const raider = game.Raiders.spawn();
+  assert.ok(raider);
+
+  const candidates = [];
+  for (let radius = 2; radius <= 6; radius++) {
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        if (Math.abs(dx) + Math.abs(dy) !== radius) continue;
+        const x = Math.floor(colonist.x) + dx;
+        const y = Math.floor(colonist.y) + dy;
+        if (game.World.isWalkable(x, y)) candidates.push({ x, y });
+      }
+    }
+    if (candidates.length) break;
+  }
+  assert.ok(candidates.length > 0);
+  raider.x = candidates[0].x + 0.5;
+  raider.y = candidates[0].y + 0.5;
+  assert.equal(game.Jobs.orderAttack(colonist.id, raider.id), true);
+  tick(game, 12000, { raiders: true });
+  assert.equal(raider.alive, false);
+
+  const raidGame = createGame();
+  raidGame.Raiders.update(0.05, 1, 300);
+  assert.ok(raidGame.Raiders.getStatistics().raids >= 1);
+  assert.ok(raidGame.Raiders.getAll().length >= 1);
 });
