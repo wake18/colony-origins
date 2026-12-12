@@ -323,6 +323,37 @@ window.Jobs = (() => {
     return true;
   }
 
+  function designate(type, targetId) {
+    if (!window.World || !window.Work) return false;
+    const source = type === "harvesting" ? World.getTrees() : type === "mining" ? World.getRocks() : [];
+    const target = source.find(item => item.id === targetId && item.alive && !item.reserved);
+    if (!target) return false;
+    const taskId = type === "harvesting" ? "plants" : "mining";
+    if (!Colonists.getAll().some(c => Work.canDo(c, taskId))) return false;
+    const reachable = Colonists.getAll().some(c => c.health > 0 && findWorkPath(c, target) !== null);
+    if (!reachable) return false;
+    const job = createJob({ type, target, skill: taskId, priority: 2, manual: false, designated: true });
+    target.reserved = true;
+    job.status = "available";
+    job.assignedTo = null;
+    return true;
+  }
+
+  function dispatchDesignatedJobs() {
+    if (!window.Work) return;
+    const pending = jobs.filter(j => j.designated && j.status === "available").sort((a,b)=>a.createdAt-b.createdAt);
+    for (const job of pending) {
+      const taskId = job.type === "harvesting" ? "plants" : "mining";
+      const colonist = Work.chooseColonist(taskId, job.target);
+      if (!colonist) continue;
+      const path = findWorkPath(colonist, job.target);
+      if (path === null) { job.status="cancelled"; if(job.target)job.target.reserved=false; continue; }
+      job.status="working"; job.assignedTo=colonist.id;
+      Colonists.setPath(colonist.id,path);
+      Colonists.assignJob(colonist.id,job);
+    }
+  }
+
   function orderMove(colonistId, x, y) {
     if (!window.Colonists || !window.World) return false;
     const colonist = Colonists.getById(colonistId);
@@ -820,6 +851,8 @@ window.Jobs = (() => {
 
     const colonists = getColonists();
 
+    dispatchDesignatedJobs();
+
     // Les ordres manuels sont exécutés séquentiellement, dans l'ordre donné.
     for (const colonist of colonists) startNextJob(colonist);
 
@@ -976,6 +1009,7 @@ window.Jobs = (() => {
     orderHarvest,
     orderMining,
     orderMove,
+    designate,
     orderCrafting,
 
     releaseJob,
