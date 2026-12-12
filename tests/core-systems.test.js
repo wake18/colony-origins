@@ -125,7 +125,7 @@ reset();
 {
   const patient=Colonists.getAll()[0];
   Colonists.takeDamage(patient.id,100,"torso");
-  assert.equal(patient.state,"idle");
+  assert.equal(patient.state,"downed");
   assert.equal(patient.health,0);
   tick(2000);
   assert.ok(patient.health>0);
