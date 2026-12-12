@@ -33,7 +33,7 @@ function reset() {
   Animals.initialize();
   Raiders.initialize();
   Social.initialize();
-  ColonyStorage.createZone("stockpile",97,97,6,6);
+  ColonyStorage.createZone("stockpile",97,97,8,8);
 }
 function tick(count, dt=0.05) {
   for(let i=0;i<count;i++) {
