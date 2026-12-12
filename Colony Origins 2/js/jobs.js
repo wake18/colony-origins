@@ -388,6 +388,7 @@ window.Jobs = (() => {
       for (const item of looseItems) {
         const colonist = Work.chooseColonist("hauling",item);
         if (!colonist) break;
+        if (!getHaulDestination(colonist,item.type)) continue;
         const path = findWorkPath(colonist,item);
         if (path === null) continue;
         const job = createJob({type:"hauling",target:item,skill:null,priority:2,manual:false,haulStage:"pickup"});
@@ -570,11 +571,31 @@ window.Jobs = (() => {
     }
   }
 
+  function getHaulDestination(colonist, resourceType) {
+    if (!window.ColonyStorage || !window.Resources || !window.World) return {x:100,y:100};
+    const definition = Resources.getDefinition(resourceType);
+    const category = definition && definition.category === "food" ? "food"
+      : definition && definition.category === "medical" ? "medicine"
+      : resourceType === "weapon" ? "weapons"
+      : definition && (definition.category === "construction" || definition.category === "material") ? "materials"
+      : "materials";
+    const zones = ColonyStorage.getAll().filter(zone => zone.enabled && zone.allowed && zone.allowed[category]);
+    let best = null, bestDistance = Infinity;
+    for (const zone of zones) {
+      for (let y=zone.y;y<zone.y+zone.height;y++) for(let x=zone.x;x<zone.x+zone.width;x++) {
+        if (!World.isWalkable(x,y)) continue;
+        const distance = Math.hypot(colonist.x-(x+0.5),colonist.y-(y+0.5));
+        if(distance<bestDistance){bestDistance=distance;best={x,y};}
+      }
+    }
+    return best;
+  }
+
   function orderHaul(colonistId, itemId) {
     if (!window.GroundItems || !window.Resources || !window.Colonists) return false;
     const colonist = Colonists.getById(colonistId);
     const item = GroundItems.getAll().find(entry => entry.id === itemId);
-    if (!colonist || colonist.health <= 0 || !item || item.reserved || !Resources.exists(item.type)) return false;
+    if (!colonist || colonist.health <= 0 || !item || item.reserved || !Resources.exists(item.type) || !getHaulDestination(colonist,item.type)) return false;
     if (findWorkPath(colonist, item) === null) return false;
     const job = createJob({ type:"hauling", target:item, skill:null, priority:4, manual:true, haulStage:"pickup" });
     item.reserved = true;
@@ -596,8 +617,10 @@ window.Jobs = (() => {
       if (taken <= 0) { releaseJob(job); return; }
       job.haulAmount = taken;
       job.haulStage = "deliver";
-      job.target = { x:100, y:100 };
-      const path = findPath(colonist.x,colonist.y,100,100);
+      const destination = getHaulDestination(colonist,job.haulType);
+      if (!destination) { GroundItems.add(job.haulType,job.haulAmount,Math.floor(colonist.x),Math.floor(colonist.y)); job.haulAmount=0; releaseJob(job); return; }
+      job.target = { x:destination.x, y:destination.y };
+      const path = findPath(colonist.x,colonist.y,destination.x,destination.y);
       if (path === null) { GroundItems.add(job.haulType,job.haulAmount,Math.floor(colonist.x),Math.floor(colonist.y)); job.haulAmount=0; releaseJob(job); return; }
       Colonists.setPath(colonist.id,path);
       Colonists.assignJob(colonist.id,job);
