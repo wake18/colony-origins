@@ -1288,6 +1288,59 @@ window.Jobs = (() => {
     for (const colonist of getColonists()) colonist.orderQueue = [];
   }
 
+  function describeManualOrder(colonistId,job) {
+    const data={colonistId,type:job.type};
+    if(job.type==="move"){data.x=job.target.x;data.y=job.target.y;}
+    else if(job.type==="harvesting"||job.type==="mining"||job.type==="hunting"||job.type==="attack"){data.targetId=job.target&&job.target.id;}
+    else if(job.type==="hauling"){
+      if(job.haulStage==="deliver"){data.type="hauling-carried";data.haulType=job.haulType;data.haulAmount=job.haulAmount;}
+      else data.targetId=job.target&&job.target.id;
+    }
+    else if(job.type==="building")data.blueprintId=job.blueprintId;
+    else if(job.type==="crafting")data.orderId=job.orderId;
+    return data;
+  }
+
+  function getState() {
+    const manualOrders=[];
+    for(const colonist of getColonists()){
+      if(colonist.job&&colonist.job.manual)manualOrders.push(describeManualOrder(colonist.id,colonist.job));
+      for(const queued of (colonist.orderQueue||[]))if(queued.manual)manualOrders.push(describeManualOrder(colonist.id,queued));
+    }
+    const designations=jobs.filter(job=>job.designated&&job.status!=="cancelled").map(job=>({
+      type:job.type,targetId:job.target&&job.target.id,blueprintId:job.blueprintId
+    }));
+    return {manualOrders,designations};
+  }
+
+  function restoreState(state) {
+    if(!state||!Array.isArray(state.manualOrders)||!Array.isArray(state.designations))return false;
+    jobs=[];nextJobId=1;
+    for(const colonist of getColonists()){colonist.job=null;colonist.path=[];colonist.orderQueue=[];if(colonist.health>0)colonist.state="idle";}
+    for(const order of state.manualOrders){
+      const colonist=Colonists.getById(order.colonistId);
+      if(!colonist||colonist.health<=0)continue;
+      if(order.type==="move")orderMove(colonist.id,order.x,order.y);
+      else if(order.type==="harvesting")orderHarvest(colonist.id,order.targetId);
+      else if(order.type==="mining")orderMining(colonist.id,order.targetId);
+      else if(order.type==="hunting")orderHunt(colonist.id,order.targetId);
+      else if(order.type==="attack")orderAttack(colonist.id,order.targetId);
+      else if(order.type==="hauling")orderHaul(colonist.id,order.targetId);
+      else if(order.type==="hauling-carried"&&window.GroundItems){
+        const made=GroundItems.add(order.haulType,order.haulAmount,Math.floor(colonist.x),Math.floor(colonist.y));
+        if(made.length)orderHaul(colonist.id,made[0].id);
+      }
+      else if(order.type==="building")orderBuild(colonist.id,order.blueprintId);
+      else if(order.type==="crafting")orderCrafting(colonist.id,order.orderId);
+    }
+    for(const designation of state.designations){
+      if(designation.type==="harvesting"||designation.type==="mining")designate(designation.type,designation.targetId);
+      else if(designation.type==="hunting")designateHunt(designation.targetId);
+      else if(designation.type==="building")designateBuild(designation.blueprintId);
+    }
+    return true;
+  }
+
   // --------------------------------------------------
   // API PUBLIQUE
   // --------------------------------------------------
@@ -1299,6 +1352,8 @@ window.Jobs = (() => {
     getAll,
     getJobById,
     getStatistics,
+    getState,
+    restoreState,
 
     setPriority,
     getPriorities,
