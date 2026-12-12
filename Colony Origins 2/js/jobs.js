@@ -283,6 +283,7 @@ window.Jobs = (() => {
     ) {
       job.target.reserved = false;
     }
+    if (job.type === "building" && window.Construction) Construction.setBlueprintReserved(job.blueprintId,false);
 
     const colonist = getColonists().find(c =>
       c.id === previousColonistId
@@ -573,8 +574,7 @@ window.Jobs = (() => {
     const blueprint = Construction.getBlueprintById(blueprintId);
     if (!colonist || colonist.health <= 0 || !blueprint || blueprint.reserved || getSkill(colonist,"construction") <= 0) return false;
     if (findWorkPath(colonist,blueprint) === null) return false;
-    const liveBlueprint = Construction.getBlueprints().find(b=>b.id===blueprintId);
-    if (liveBlueprint) liveBlueprint.reserved = true;
+    Construction.setBlueprintReserved(blueprintId,true);
     const job = createJob({type:"building",target:blueprint,blueprintId,skill:"construction",priority:4,manual:true});
     if (assignManualJob(colonistId,job,blueprint)) return true;
     Construction.removeBlueprint(blueprintId);
@@ -586,6 +586,7 @@ window.Jobs = (() => {
     if (!window.Construction || !window.Work) return false;
     const blueprint=Construction.getBlueprintById(blueprintId);
     if(!blueprint || blueprint.reserved || !Colonists.getAll().some(c=>Work.canDo(c,"construction")))return false;
+    Construction.setBlueprintReserved(blueprintId,true);
     const job=createJob({type:"building",target:blueprint,blueprintId,skill:"construction",priority:2,manual:false,designated:true});
     job.status="available"; job.assignedTo=null;
     return true;
