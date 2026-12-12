@@ -308,7 +308,13 @@ window.Jobs = (() => {
       colonist.workProgress = 0;
     }
 
-    job.status = "cancelled";
+    const designationStillValid = job.designated && (
+      (job.type === "harvesting" && job.target && job.target.alive && job.target.wood > 0) ||
+      (job.type === "mining" && job.target && job.target.alive && (job.target.stone > 0 || job.target.ironOre > 0)) ||
+      (job.type === "hunting" && job.target && job.target.alive) ||
+      (job.type === "building" && window.Construction && Construction.getBlueprintById(job.blueprintId))
+    );
+    job.status = designationStillValid ? "available" : "cancelled";
     job.assignedTo = null;
 
     return true;
