@@ -500,17 +500,20 @@ window.Colonists = (() => {
       colonist.needs.hunger - delta * 0.018
     );
 
-    // Un colon actif se fatigue ; un colon inactif récupère.
-    if (active) {
-      colonist.needs.rest = Math.max(
-        0,
-        colonist.needs.rest - delta * 0.014
-      );
+    // Le repos n'est récupéré que pendant le sommeil ; l'inactivité ne remplace pas une nuit.
+    if (colonist.state === "sleeping") {
+      colonist.needs.rest = Math.min(100, colonist.needs.rest + delta * 0.12);
+      colonist.needs.recreation = Math.min(100, colonist.needs.recreation + delta * 0.035);
+      if (colonist.needs.rest >= 96) colonist.state = "idle";
     } else {
-      colonist.needs.rest = Math.min(
-        100,
-        colonist.needs.rest + delta * 0.035
-      );
+      colonist.needs.rest = Math.max(0, colonist.needs.rest - delta * (active ? 0.014 : 0.004));
+      colonist.needs.recreation = Math.max(0, colonist.needs.recreation - delta * (active ? 0.006 : 0.002));
+      if (
+        colonist.needs.rest <= 8 &&
+        !colonist.job &&
+        (!colonist.path || colonist.path.length === 0) &&
+        (!Array.isArray(colonist.orderQueue) || colonist.orderQueue.length === 0)
+      ) colonist.state = "sleeping";
     }
 
     // Manger automatiquement dès que la faim devient préoccupante.
@@ -519,11 +522,12 @@ window.Colonists = (() => {
     // La faim et la fatigue pèsent sur l'humeur.
     const hungerPenalty = Math.max(0, 55 - colonist.needs.hunger) * 0.9;
     const restPenalty = Math.max(0, 45 - colonist.needs.rest) * 0.75;
+    const recreationPenalty = Math.max(0, 35 - colonist.needs.recreation) * 0.25;
     const healthPenalty = Math.max(0, 70 - colonist.health) * 0.35;
 
     colonist.needs.mood = Math.max(
       0,
-      Math.min(100, 100 - hungerPenalty - restPenalty - healthPenalty)
+      Math.min(100, 100 - hungerPenalty - restPenalty - recreationPenalty - healthPenalty)
     );
 
     // La famine finit par affecter la santé.
@@ -554,6 +558,12 @@ window.Colonists = (() => {
       updateNeeds(colonist, delta);
 
       if (colonist.health <= 0) {
+        if (colonist.job && window.Jobs) Jobs.releaseJob(colonist.job);
+        if (Array.isArray(colonist.orderQueue) && window.Jobs) {
+          for (const queued of [...colonist.orderQueue]) Jobs.cancelJob(queued);
+        }
+        colonist.orderQueue = [];
+        colonist.job = null;
         colonist.state = "downed";
         colonist.path = [];
         continue;
@@ -639,7 +649,7 @@ window.Colonists = (() => {
         colonist.state = "working";
         colonist.workAnimation += delta * 4;
 
-      } else {
+      } else if (colonist.state !== "sleeping") {
 
         colonist.state = "idle";
       }
