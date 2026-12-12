@@ -39,6 +39,7 @@ window.Game = (() => {
       "GroundItems",
       "Animals",
       "Raiders",
+      "Social",
       "Jobs",
       "Construction",
       "Crafting",
@@ -426,6 +427,7 @@ window.Game = (() => {
 
       Animals.initialize();
       if (window.Raiders) Raiders.initialize();
+      if (window.Social) Social.initialize();
 
       Camera.init(canvas);
       Renderer.init(canvas, Camera);
@@ -505,6 +507,7 @@ window.Game = (() => {
       Animals.update(realDelta, gameSpeed);
       Jobs.update(realDelta, gameSpeed);
       if (window.Raiders) Raiders.update(realDelta, gameSpeed, gameTime);
+      if (window.Social) Social.update(realDelta, gameSpeed);
 
       if (window.Food) {
         Food.update(realDelta, gameSpeed);
