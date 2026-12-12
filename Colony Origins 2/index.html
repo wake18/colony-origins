@@ -104,6 +104,8 @@
       <div class="statLine"><span>Faim</span><span id="colonistHunger">100%</span></div>
       <div class="statLine"><span>Repos</span><span id="colonistRest">100%</span></div>
       <div class="statLine"><span>Humeur</span><span id="colonistMood">100%</span></div>
+      <div class="statLine"><span>Social</span><span id="colonistSocial">100%</span></div>
+      <div class="statLine"><span>Relations</span><span id="colonistRelations">—</span></div>
       <div class="statLine"><span>Compétences</span><span id="colonistSkills">--</span></div>
     </div>
     <div class="commandTitle">ORDRES</div>
@@ -147,6 +149,7 @@
 <script src="js/animals.js"></script>
 <script src="js/raiders.js"></script>
 <script src="js/work.js"></script>
+<script src="js/social.js"></script>
 <script src="js/jobs.js"></script>
 <script src="js/crafting.js"></script>
 <script src="js/construction.js"></script>
@@ -488,6 +491,9 @@ window.addEventListener("load", function() {
     document.getElementById("colonistHunger").textContent = Math.round(colonist.needs.hunger) + "%";
     document.getElementById("colonistRest").textContent = Math.round(colonist.needs.rest) + "%";
     document.getElementById("colonistMood").textContent = Math.round(colonist.needs.mood) + "%";
+    document.getElementById("colonistSocial").textContent = Math.round(colonist.needs.social) + "%";
+    const relations = window.Social ? Social.getRelationships(colonist.id) : [];
+    document.getElementById("colonistRelations").textContent = relations.length ? relations[0].name + " (" + Math.round(relations[0].value) + ")" : "—";
 
     const skills = colonist.skills || {};
 
