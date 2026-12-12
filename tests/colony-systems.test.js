@@ -129,10 +129,21 @@ test("les colons dorment pour récupérer et ne prennent pas de travail endormis
 test("les ordres manuels restent en file et sont exécutés dans l'ordre", () => {
   const game = createGame();
   const colonist = game.Colonists.getAll()[0];
-  assert.equal(game.Jobs.orderMove(colonist.id, 110, 100), true);
-  assert.equal(game.Jobs.orderMove(colonist.id, 112, 100), true);
+  const targets = [];
+  for (let y = 94; y <= 106; y++) {
+    for (let x = 94; x <= 112; x++) {
+      if (game.World.isWalkable(x,y) && Math.hypot(x-colonist.x,y-colonist.y) > 1) {
+        targets.push({x,y});
+      }
+    }
+  }
+  targets.sort((a,b) => Math.hypot(a.x-colonist.x,a.y-colonist.y)-Math.hypot(b.x-colonist.x,b.y-colonist.y));
+  assert.ok(targets.length >= 2);
+  const first = targets[0], second = targets[1];
+  assert.equal(game.Jobs.orderMove(colonist.id, first.x, first.y), true);
+  assert.equal(game.Jobs.orderMove(colonist.id, second.x, second.y), true);
   assert.equal(colonist.orderQueue.length, 2);
-  tick(game, 4000);
+  tick(game, 5000);
   assert.equal(colonist.orderQueue.length, 0);
-  assert.ok(colonist.x > 111);
+  assert.ok(Math.hypot(colonist.x-second.x,colonist.y-second.y) < 1.5);
 });
