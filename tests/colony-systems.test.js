@@ -127,6 +127,21 @@ test("les colons dorment pour récupérer et ne prennent pas de travail endormis
   assert.equal(colonist.state, "idle");
 });
 
+test("les colons entretiennent leurs relations et leur besoin social", () => {
+  const game = createGame();
+  const [first, second] = game.Colonists.getAll();
+  first.needs.social = 40;
+  second.needs.social = 45;
+  first.x = 100.5; first.y = 100.5;
+  second.x = 102.5; second.y = 100.5;
+  tick(game, 1);
+  assert.ok(first.needs.social > 39);
+  assert.ok(second.needs.social > 44);
+  assert.ok(Number.isFinite(first.relationships[second.id]));
+  assert.equal(first.relationships[second.id], second.relationships[first.id]);
+  assert.equal(first.lastSocialInteraction, second.id);
+});
+
 test("les ordres manuels restent en file et sont exécutés dans l'ordre", () => {
   const game = createGame();
   const colonist = game.Colonists.getAll()[0];
