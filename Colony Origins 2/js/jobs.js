@@ -523,8 +523,8 @@ window.Jobs = (() => {
   function designateHunt(animalId) {
     if (!window.Animals || !window.Work) return false;
     const animal=Animals.getById(animalId);
-    if(!animal||!animal.alive||animal.reserved||!Colonists.getAll().some(c=>Work.canDo(c,"hunting")))return false;
-    if(!Colonists.getAll().some(c=>c.health>0&&findWorkPath(c,animal)!==null))return false;
+    if(!animal||!animal.alive||animal.reserved)return false;
+    if(!Colonists.getAll().some(c=>Work.canDo(c,"hunting")&&findWorkPath(c,animal)!==null))return false;
     const job=createJob({type:"hunting",target:animal,skill:"hunting",priority:2,manual:false,designated:true});
     animal.reserved=true; job.status="available"; job.assignedTo=null; return true;
   }
