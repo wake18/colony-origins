@@ -949,6 +949,10 @@ window.addEventListener("load", function() {
         openCraftingPanel();
         return;
       }
+      if (command === "build") {
+        openConstructionPanel();
+        return;
+      }
 
       ColonyUI.commandMode = null;
 
