@@ -234,12 +234,11 @@ window.Game = (() => {
           showMessage("Sélectionne un coloniste avant de choisir sa destination.");
           return;
         }
-        const path = findWalkPath(colonist.x, colonist.y, tileX, tileY);
-        if (!path) {
+        const success = Jobs.orderMove(colonist.id, tileX, tileY);
+        if (!success) {
           showMessage("Destination inaccessible : choisis une case libre.");
           return;
         }
-        Colonists.setPath(colonist.id, path);
         window.ColonyUI.commandMode = null;
         showMessage(colonist.name + " se déplace vers la destination.");
         window.dispatchEvent(new CustomEvent("colonistordergiven"));
