@@ -456,6 +456,7 @@ window.addEventListener("load", function() {
       ColonyUI.workOpen ||
       ColonyUI.constructionOpen ||
       ColonyUI.storageOpen ||
+      ColonyUI.commandMode !== null ||
       !colonist ||
       ColonyUI.panelDismissed ||
       ColonyUI.commandMode === "harvest"
@@ -471,6 +472,8 @@ window.addEventListener("load", function() {
       ? colonist.orderQueue.length
       : 0;
     document.getElementById("colonistState").textContent =
+      colonist.state === "downed" ? "À terre" :
+      colonist.state === "sleeping" ? "Dort" :
       colonist.state === "moving"
         ? "En déplacement" + (queuedCount ? " · " + queuedCount + " ordre(s) après" : "")
         : colonist.state === "working"
