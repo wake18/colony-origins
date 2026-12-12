@@ -1237,3 +1237,13 @@ button:disabled {
     font-size: 11px;
   }
 }
+#workPanel{display:none;position:absolute;z-index:13;inset:10px;max-width:760px;margin:0 auto;padding:14px;overflow:auto;overscroll-behavior:contain;background:rgba(43,51,42,.98);border:1px solid #69765b;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#workPanel.visible{display:block}
+.work-table{width:100%;border-collapse:collapse;margin:12px 0;font-size:11px}
+.work-table th,.work-table td{border-bottom:1px solid var(--border);padding:6px 3px;text-align:center}
+.work-table th:first-child,.work-table td:first-child{text-align:left;position:sticky;left:0;background:#30382f}
+.work-table select{width:42px;min-height:30px;color:var(--text);background:var(--button);border:1px solid var(--border);border-radius:5px}
+.workDesignations{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:12px;border-top:1px solid var(--border)}
+.workDesignations strong,.workDesignations p{flex-basis:100%}
+.workDesignations p,#workMessage{color:var(--muted);font-size:11px;line-height:1.5}
+.workDesignations button{padding:9px 12px}
