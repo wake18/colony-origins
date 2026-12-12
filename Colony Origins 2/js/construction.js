@@ -44,6 +44,14 @@ window.Construction = (() => {
       workstation: null
     },
 
+    farmPlot: {
+      name: "Champ cultivable",
+      category: "farming",
+      cost: { wood: 4 },
+      blocksMovement: false,
+      workstation: null
+    },
+
     bed: {
       name: "Lit",
       category: "furniture",
@@ -331,6 +339,9 @@ window.Construction = (() => {
       temperature: definition.temperature ?? null,
 
       health: 100,
+      growth: type === "farmPlot" ? 0 : null,
+      cropType: type === "farmPlot" ? "vegetables" : null,
+      harvests: 0,
 
       built: true
 
@@ -340,6 +351,20 @@ window.Construction = (() => {
 
     return building;
 
+  }
+
+  function updateFarmPlot(id,amount) {
+    const plot=buildings.find(b=>b.id===id&&b.type==="farmPlot");
+    if(!plot||plot.growth>=100)return false;
+    plot.growth=Math.min(100,plot.growth+Math.max(0,Number(amount)||0));
+    return true;
+  }
+
+  function harvestFarmPlot(id) {
+    const plot=buildings.find(b=>b.id===id&&b.type==="farmPlot");
+    if(!plot||plot.growth<100)return false;
+    plot.growth=0;plot.harvests=(plot.harvests||0)+1;
+    return {type:plot.cropType||"vegetables",amount:6};
   }
 
   // SUPPRIMER UN BÂTIMENT
@@ -501,6 +526,8 @@ window.Construction = (() => {
 
     canPlace,
     place,
+    updateFarmPlot,
+    harvestFarmPlot,
     remove,
 
     isBlocked,
