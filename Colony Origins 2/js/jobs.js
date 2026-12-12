@@ -284,6 +284,7 @@ window.Jobs = (() => {
       job.target.reserved = false;
     }
     if (job.type === "building" && window.Construction) Construction.setBlueprintReserved(job.blueprintId,false);
+    if (job.type === "research" && window.Research) Research.release(previousColonistId);
 
     const colonist = getColonists().find(c =>
       c.id === previousColonistId
@@ -381,6 +382,7 @@ window.Jobs = (() => {
 
     dispatchMedicalJobs();
     dispatchFarmingJobs();
+    dispatchResearchJobs();
 
     // Les commandes d'atelier en attente sont prises automatiquement selon la priorité Artisanat/Cuisine.
     if (window.Crafting && window.Construction) {
@@ -639,17 +641,44 @@ window.Jobs = (() => {
     if(harvested)completeJob(job);else releaseJob(job);
   }
 
+  function dispatchResearchJobs() {
+    if(!window.Research||!window.Construction||!window.Work)return;
+    const project=Research.getCurrentProject();
+    if(!project||Research.getAssignedTo()!==null)return;
+    if(jobs.some(job=>job.type==="research"&&(job.status==="working"||job.status==="queued")))return;
+    const bench=Construction.getAll().find(building=>building.built&&building.workstation==="research");
+    if(!bench)return;
+    const researcher=Work.chooseColonist("research",bench);
+    if(!researcher)return;
+    const path=findWorkPath(researcher,bench);
+    if(path===null)return;
+    if(!Research.claim(researcher.id))return;
+    const job=createJob({type:"research",target:bench,skill:"research",priority:2,manual:false});
+    job.status="working";job.assignedTo=researcher.id;
+    Colonists.setPath(researcher.id,path);Colonists.assignJob(researcher.id,job);
+  }
+
+  function updateResearch(job,researcher,dt,speed) {
+    if(!window.Research||!window.Construction||!Research.getCurrentProject()){completeJob(job);return;}
+    const bench=Construction.getById(job.target.id);
+    if(!bench||bench.workstation!=="research"){releaseJob(job);return;}
+    if(!isNearTarget(researcher,job.target))return;
+    const amount=dt*speed*Math.max(1,getSkill(researcher,"research"));
+    if(Research.work(researcher.id,amount))completeJob(job);
+  }
+
   function updateMedical(job,doctor,dt,speed) {
     const patient=job.target;
     if(!patient||patient.health>=100&&(!patient.injuries||patient.injuries.length===0)){completeJob(job);return;}
     if(!isNearTarget(doctor,patient))return;
     const skill=Math.max(1,getSkill(doctor,"medicine"));
-    job.progress+=dt*speed*skill;
+    const medicalModifier=window.Research?Research.getModifier("medicalEfficiency"):1;
+    job.progress+=dt*speed*skill*medicalModifier;
     if(job.progress<4)return;
     job.progress=0;
     const hasMedicine=window.Resources&&Resources.get("medicine")>0;
     if(hasMedicine)Resources.remove("medicine",1);
-    Colonists.heal(patient.id,hasMedicine?22:7);
+    Colonists.heal(patient.id,Math.round((hasMedicine?22:7)*medicalModifier));
     if(patient.health>=95&&(!patient.injuries||patient.injuries.length===0))completeJob(job);
   }
 
@@ -768,7 +797,8 @@ window.Jobs = (() => {
     if(!blueprint){completeJob(job);return;}
     if(!isNearTarget(colonist,blueprint))return;
     if(!Resources.canAfford(blueprint.cost))return;
-    job.progress += dt*speed*Math.max(1,getSkill(colonist,"construction"));
+    const constructionModifier = window.Research ? Research.getModifier("constructionSpeed") : 1;
+    job.progress += dt*speed*Math.max(1,getSkill(colonist,"construction"))*constructionModifier;
     if(job.progress >= (blueprint.workRequired||4)) {
       const building=Construction.completeBlueprint(job.blueprintId);
       if(building) completeJob(job);
@@ -868,6 +898,7 @@ window.Jobs = (() => {
     ) {
       job.target.reserved = false;
     }
+    if (job.type === "research" && window.Research) Research.release(job.assignedTo);
 
     job.status = "completed";
     job.assignedTo = null;
@@ -943,12 +974,14 @@ window.Jobs = (() => {
     if (job.progress < 3.5) return;
     job.progress = 0;
     if (rock.kind === "iron" && rock.ironOre > 0) {
-      const amount = Math.min(3, rock.ironOre);
+      const yieldModifier = window.Research ? Research.getModifier("miningYield") : 1;
+      const amount = Math.min(rock.ironOre, Math.max(1, Math.floor(3 * yieldModifier)));
       if (window.GroundItems) GroundItems.add("ironOre", amount, rock.x, rock.y);
       else if (window.Resources) Resources.add("iron_ore", amount);
       rock.ironOre -= amount;
     } else {
-      const amount = Math.min(4, rock.stone);
+      const yieldModifier = window.Research ? Research.getModifier("miningYield") : 1;
+      const amount = Math.min(rock.stone, Math.max(1, Math.floor(4 * yieldModifier)));
       if (window.GroundItems) GroundItems.add("stone", amount, rock.x, rock.y);
       else if (window.Resources) Resources.add("stone", amount);
       rock.stone -= amount;
@@ -1243,6 +1276,10 @@ window.Jobs = (() => {
 
       if (job.type === "medical") {
         updateMedical(job, colonist, delta, gameSpeed);
+      }
+
+      if (job.type === "research") {
+        updateResearch(job, colonist, delta, gameSpeed);
       }
 
       if (job.type === "farming") {
