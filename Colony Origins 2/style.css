@@ -1279,3 +1279,11 @@ button:disabled {
 .researchTechInfo small{font-size:11px;color:var(--muted)}
 .researchTechInfo progress{width:100%;height:7px;accent-color:#83ad72}
 .researchTechRow button{min-width:90px;padding:8px;font-size:11px}
+
+.researchCard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--border)}
+.researchCard strong{font-size:13px}
+.researchCard small{grid-column:1/2;font-size:11px;color:var(--muted);line-height:1.4}
+.researchCard>span{font-size:10px;color:var(--muted)}
+.researchCard button{grid-column:2;grid-row:1/4;min-width:84px;padding:8px;font-size:11px}
+.researchProgress{grid-column:1/2;height:7px;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.1)}
+.researchProgress div{height:100%;background:#83ad72;transition:width .2s}
