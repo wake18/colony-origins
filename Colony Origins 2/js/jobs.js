@@ -278,7 +278,7 @@ window.Jobs = (() => {
     }
 
     if (
-      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting" || job.type === "hauling") &&
+      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting" || job.type === "attack" || job.type === "hauling") &&
       job.target
     ) {
       job.target.reserved = false;
@@ -530,6 +530,37 @@ window.Jobs = (() => {
     if(!Colonists.getAll().some(c=>Work.canDo(c,"hunting")&&findWorkPath(c,animal)!==null))return false;
     const job=createJob({type:"hunting",target:animal,skill:"hunting",priority:2,manual:false,designated:true});
     animal.reserved=true; job.status="available"; job.assignedTo=null; return true;
+  }
+
+  function orderAttack(colonistId, raiderId) {
+    if (!window.Raiders || !window.Colonists) return false;
+    const colonist=Colonists.getById(colonistId), target=Raiders.getById(raiderId);
+    if(!colonist||colonist.health<=0||!target||!target.alive||target.reserved)return false;
+    if(findWorkPath(colonist,target)===null)return false;
+    const job=createJob({type:"attack",target,skill:"hunting",priority:4,manual:true});
+    target.reserved=true;
+    if(assignManualJob(colonistId,job,target))return true;
+    target.reserved=false;jobs=jobs.filter(item=>item!==job);return false;
+  }
+
+  function updateAttack(job,colonist,dt,speed) {
+    const target=job.target;
+    if(!target||!target.alive){completeJob(job);return;}
+    const distance=Math.hypot(colonist.x-target.x,colonist.y-target.y);
+    if(distance>1.45){
+      if(job.chaseTimer===undefined||job.chaseTimer<=0){
+        const path=findWorkPath(colonist,target);
+        if(path===null){releaseJob(job);return;}
+        Colonists.setPath(colonist.id,path);Colonists.assignJob(colonist.id,job);job.chaseTimer=0.8;
+      }else job.chaseTimer-=dt*speed;
+      return;
+    }
+    job.progress+=dt*speed*(1+getSkill(colonist,"hunting")*0.2);
+    if(job.progress>=1.4){
+      job.progress=0;
+      Raiders.damage(target.id,8+getSkill(colonist,"hunting")*1.8);
+      if(!target.alive)completeJob(job);
+    }
   }
 
   function orderHunt(colonistId, animalId) {
@@ -1147,6 +1178,10 @@ window.Jobs = (() => {
         updateHunting(job, colonist, delta, gameSpeed);
       }
 
+      if (job.type === "attack") {
+        updateAttack(job, colonist, delta, gameSpeed);
+      }
+
       if (job.type === "hauling") {
         updateHauling(job, colonist, delta, gameSpeed);
       }
@@ -1268,6 +1303,7 @@ window.Jobs = (() => {
     orderHarvest,
     orderMining,
     orderHunt,
+    orderAttack,
     designateHunt,
     orderHaul,
     orderBuild,
