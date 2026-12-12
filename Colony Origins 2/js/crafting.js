@@ -352,6 +352,13 @@ window.Crafting = (() => {
     return true;
   }
 
+  function getState() { return { orders: JSON.parse(JSON.stringify(orders)), nextOrderId }; }
+  function restore(state) {
+    if(!state||!Array.isArray(state.orders))return false;
+    orders=state.orders.map(order=>({ ...order, assignedTo:null, status:order.status==="completed"?"completed":order.status==="cancelled"?"cancelled":"waiting" }));
+    nextOrderId=Number(state.nextOrderId)||orders.reduce((m,o)=>Math.max(m,o.id||0),0)+1;return true;
+  }
+
   // COMMANDES DISPONIBLES
   function getAvailableOrders() {
 
@@ -411,6 +418,8 @@ window.Crafting = (() => {
   return {
 
     getRecipes,
+    getState,
+    restore,
     getRecipe,
 
     canCraft,
