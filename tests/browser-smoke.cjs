@@ -28,6 +28,16 @@ const { chromium } = require("playwright");
     await page.waitForFunction(() => window.Game && Game.isRunning(), null, { timeout: 15000 });
     assert.equal(await page.locator("#newGameScreen").isVisible(), false);
 
+    await page.locator('[data-menu="colonists"]').click();
+    assert.equal(await page.locator("#colonistsRosterPanel").isVisible(), true);
+    assert.ok(await page.locator("#colonistsRoster .rosterColonist").count() >= 3);
+    await page.locator("#closeColonistsRoster").click();
+
+    await page.locator('[data-menu="animals"]').click();
+    assert.equal(await page.locator("#wildlifePanel").isVisible(), true);
+    assert.ok(await page.locator("#wildlifeList .wildlifeRow").count() > 0);
+    await page.locator("#closeWildlifePanel").click();
+
     await page.locator('[data-menu="work"]').click();
     assert.equal(await page.locator("#workPanel").isVisible(), true);
     assert.ok(await page.locator("#workPriorityTable select").count() >= 3);
