@@ -4,7 +4,9 @@
 window.Construction = (() => {
 
   let buildings = [];
+  let blueprints = [];
   let nextId = 1;
+  let nextBlueprintId = 1;
 
   // DÉFINITIONS DES BÂTIMENTS
 
@@ -244,6 +246,44 @@ window.Construction = (() => {
 
   }
 
+  // PLANS DE CONSTRUCTION : les colons doivent réaliser le travail.
+  function plan(type, x, y) {
+    const definition = definitions[type];
+    if (!definition || !window.World) return null;
+    x = Math.floor(Number(x)); y = Math.floor(Number(y));
+    if (!Number.isFinite(x) || !Number.isFinite(y) ||
+        x < 0 || y < 0 || x >= World.SIZE || y >= World.SIZE ||
+        !World.isWalkable(x,y) || getAt(x,y) ||
+        blueprints.some(b => b.x === x && b.y === y)) return null;
+    const blueprint = { id: nextBlueprintId++, type, name: definition.name, x, y, cost: { ...definition.cost }, workRequired: 4, progress: 0, reserved: false };
+    blueprints.push(blueprint);
+    return { ...blueprint, cost: { ...blueprint.cost } };
+  }
+
+  function getBlueprints() {
+    return blueprints.map(b => ({ ...b, cost: { ...b.cost } }));
+  }
+
+  function getBlueprintById(id) {
+    const b = blueprints.find(item => item.id === id);
+    return b ? { ...b, cost: { ...b.cost } } : null;
+  }
+
+  function completeBlueprint(id) {
+    const blueprint = blueprints.find(item => item.id === id);
+    if (!blueprint || !Resources.canAfford(blueprint.cost)) return null;
+    const building = place(blueprint.type, blueprint.x, blueprint.y);
+    if (!building) return null;
+    blueprints = blueprints.filter(item => item !== blueprint);
+    return building;
+  }
+
+  function removeBlueprint(id) {
+    const before = blueprints.length;
+    blueprints = blueprints.filter(item => item.id !== id);
+    return blueprints.length !== before;
+  }
+
   // CONSTRUIRE UN BÂTIMENT
 
   function place(type, x, y) {
@@ -423,7 +463,9 @@ window.Construction = (() => {
   function reset() {
 
     buildings = [];
+    blueprints = [];
     nextId = 1;
+    nextBlueprintId = 1;
 
   }
 
@@ -434,6 +476,11 @@ window.Construction = (() => {
 
     getAll,
     getById,
+    plan,
+    getBlueprints,
+    getBlueprintById,
+    completeBlueprint,
+    removeBlueprint,
     getAt,
 
     canPlace,
