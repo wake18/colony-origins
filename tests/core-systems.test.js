@@ -64,7 +64,7 @@ reset();
 reset();
 {
   GroundItems.seedStartingSupplies();
-  tick(5000);
+  tick(1000);
   assert.equal(Resources.get("wood"),35);
   assert.equal(Resources.get("stone"),24);
   assert.equal(Resources.get("ironOre"),12);
