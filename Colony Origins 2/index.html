@@ -563,6 +563,8 @@ window.addEventListener("load", function() {
   }
 
   function openWorkPanel() {
+    ColonyUI.constructionOpen = false;
+    constructionPanel.classList.remove("visible");
     ColonyUI.workOpen = true;
     ColonyUI.craftingOpen = false;
     ColonyUI.commandMode = null;
@@ -604,6 +606,10 @@ window.addEventListener("load", function() {
   };
 
   function openCraftingPanel() {
+    ColonyUI.constructionOpen = false;
+    constructionPanel.classList.remove("visible");
+    ColonyUI.workOpen = false;
+    workPanel.classList.remove("visible");
     ColonyUI.craftingOpen = true;
     ColonyUI.commandMode = null;
     hidePanel();
