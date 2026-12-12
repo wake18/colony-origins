@@ -516,6 +516,9 @@ window.Colonists = (() => {
     } else {
       colonist.needs.rest = Math.max(0, colonist.needs.rest - delta * (active ? 1.5 : 0.3));
       colonist.needs.recreation = Math.max(0, colonist.needs.recreation - delta * (active ? 0.3 : 0.1));
+      if (colonist.needs.rest <= 8 && colonist.job && colonist.job.manual === false && window.Jobs) {
+        Jobs.releaseJob(colonist.job);
+      }
       if (
         colonist.needs.rest <= 8 &&
         !colonist.job &&
