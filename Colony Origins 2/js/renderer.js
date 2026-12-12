@@ -336,6 +336,13 @@ window.Renderer = (() => {
       }
     }
 
+    if (window.Construction && Construction.getBlueprints) {
+      for (const blueprint of Construction.getBlueprints()) {
+        if (blueprint.x < left-1 || blueprint.x > right+1 || blueprint.y < top-1 || blueprint.y > bottom+1) continue;
+        objects.push({ y: blueprint.y + 0.82, type: "blueprint", object: blueprint });
+      }
+    }
+
     if (window.Animals) {
 
       for (const animal of Animals.getAll()) {
@@ -804,6 +811,23 @@ window.Renderer = (() => {
             item.object.variation || 0
           );
         }
+      }
+
+      if (item.type === "blueprint") {
+        const bx = item.object.x * TILE, by = item.object.y * TILE;
+        ctx.save();
+        ctx.fillStyle = "rgba(110,190,220,0.22)";
+        ctx.fillRect(bx+3,by+3,TILE-6,TILE-6);
+        ctx.strokeStyle = "#8bd5e8";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5,3]);
+        ctx.strokeRect(bx+3,by+3,TILE-6,TILE-6);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#e5f7fa";
+        ctx.font = "bold 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(item.object.name,bx+TILE/2,by+24);
+        ctx.restore();
       }
 
       if (item.type === "building") {
