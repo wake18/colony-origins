@@ -1257,6 +1257,7 @@ window.Jobs = (() => {
     orderHarvest,
     orderMining,
     orderHunt,
+    designateHunt,
     orderHaul,
     orderBuild,
     designateBuild,
