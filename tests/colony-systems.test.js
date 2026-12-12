@@ -1,0 +1,138 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const jsRoot = path.resolve(__dirname, "..", "Colony Origins 2", "js");
+const modules = [
+  "world.js", "camera.js", "colonists.js", "resources.js", "animals.js",
+  "work.js", "jobs.js", "crafting.js", "construction.js", "food.js",
+  "storage.js", "grounditems.js"
+];
+
+function createGame() {
+  const sandbox = { console };
+  sandbox.window = sandbox;
+  const context = vm.createContext(sandbox);
+  for (const file of modules) {
+    const source = fs.readFileSync(path.join(jsRoot, file), "utf8");
+    vm.runInContext(source, context, { filename: file });
+  }
+  context.World.generate();
+  context.Resources.reset();
+  context.GroundItems.reset();
+  context.ColonyStorage.reset();
+  context.Construction.reset();
+  context.Crafting.reset();
+  context.Food.reset();
+  context.Jobs.reset();
+  context.Colonists.initialize([]);
+  context.Work.initialize();
+  context.Animals.initialize();
+  return context;
+}
+
+function tick(game, count, { animals = false, food = false } = {}) {
+  for (let i = 0; i < count; i++) {
+    game.Colonists.update(0.05, 1);
+    if (animals) game.Animals.update(0.05, 1);
+    game.Jobs.update(0.05, 1);
+    if (food) game.Food.update(0.05, 1);
+  }
+}
+
+test("les priorités individuelles contrôlent les tâches désignées", () => {
+  const game = createGame();
+  const colonists = game.Colonists.getAll();
+  assert.equal(game.Work.setPriority(colonists[0].id, "plants", 1), true);
+  assert.equal(game.Work.setPriority(colonists[1].id, "plants", 2), true);
+  assert.equal(game.Work.setPriority(colonists[2].id, "plants", 0), true);
+  const tree = game.World.getTrees().sort((a,b) =>
+    Math.hypot(a.x-100,a.y-100)-Math.hypot(b.x-100,b.y-100)
+  )[0];
+  assert.equal(game.Jobs.designate("harvesting", tree.id), true);
+  tick(game, 10000);
+  assert.equal(tree.wood, 0);
+});
+
+test("les désignations de minage sont exécutées", () => {
+  const game = createGame();
+  const rock = game.World.getRocks().sort((a,b) =>
+    Math.hypot(a.x-100,a.y-100)-Math.hypot(b.x-100,b.y-100)
+  )[0];
+  assert.equal(game.Jobs.designate("mining", rock.id), true);
+  tick(game, 12000);
+  assert.equal(rock.alive, false);
+});
+
+test("les transporteurs livrent les ressources dans une zone autorisée", () => {
+  const game = createGame();
+  game.ColonyStorage.createZone("stockpile", 97, 97, 6, 6);
+  game.GroundItems.seedStartingSupplies();
+  tick(game, 12000);
+  assert.equal(game.Resources.get("wood"), 35);
+  assert.equal(game.Resources.get("stone"), 24);
+  assert.equal(game.Resources.get("ironOre"), 12);
+});
+
+test("un plan de construction devient un bâtiment après livraison des matériaux", () => {
+  const game = createGame();
+  game.Resources.add("wood", 100);
+  game.Resources.add("stone", 100);
+  const plan = game.Construction.plan("wall", 106, 100);
+  assert.ok(plan);
+  assert.equal(game.Jobs.designateBuild(plan.id), true);
+  tick(game, 20000);
+  assert.ok(game.Construction.getAll().some(b => b.type === "wall" && b.x === 106 && b.y === 100));
+  assert.equal(game.Construction.getBlueprints().length, 0);
+});
+
+test("les commandes de fabrication sont prises selon les priorités et exécutées", () => {
+  const game = createGame();
+  game.Resources.add("wood", 40);
+  game.Resources.add("stone", 40);
+  game.Resources.add("rawMeat", 20);
+  assert.ok(game.Construction.place("campfire", 103, 100));
+  game.Crafting.addOrder("simpleMeal", 2);
+  tick(game, 20000);
+  assert.equal(game.Crafting.getOrders()[0].status, "completed");
+  assert.equal(game.Resources.get("meals"), 4);
+  assert.equal(game.Resources.get("rawMeat"), 10);
+});
+
+test("un ordre de chasse forcé suit l'animal et produit une carcasse", () => {
+  const game = createGame();
+  const animal = game.Animals.add("rabbit", 104.5, 99.5);
+  assert.ok(animal);
+  assert.equal(game.Jobs.orderHunt(game.Colonists.getAll()[0].id, animal.id), true);
+  tick(game, 5000, { animals: true });
+  assert.equal(animal.alive, false);
+  assert.equal(animal.harvested, true);
+  assert.equal(game.Food.getAvailable("rawMeat"), 5);
+});
+
+test("les colons dorment pour récupérer et ne prennent pas de travail endormis", () => {
+  const game = createGame();
+  const colonist = game.Colonists.getAll()[0];
+  colonist.needs.rest = 5;
+  game.Colonists.update(0.05, 1);
+  assert.equal(colonist.state, "sleeping");
+  assert.equal(game.Work.canDo(colonist, "plants"), false);
+  tick(game, 20000);
+  assert.ok(colonist.needs.rest > 90);
+  assert.equal(colonist.state, "idle");
+});
+
+test("les ordres manuels restent en file et sont exécutés dans l'ordre", () => {
+  const game = createGame();
+  const colonist = game.Colonists.getAll()[0];
+  assert.equal(game.Jobs.orderMove(colonist.id, 110, 100), true);
+  assert.equal(game.Jobs.orderMove(colonist.id, 112, 100), true);
+  assert.equal(colonist.orderQueue.length, 2);
+  tick(game, 4000);
+  assert.equal(colonist.orderQueue.length, 0);
+  assert.ok(colonist.x > 111);
+});
