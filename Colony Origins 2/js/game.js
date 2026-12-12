@@ -266,6 +266,14 @@ window.Game = (() => {
         return;
       }
 
+      if (commandMode === "designateHunt") {
+        const animal = Animals.getAll().find(a => Math.floor(a.x) === Math.floor(tileX) && Math.floor(a.y) === Math.floor(tileY));
+        if (!animal) { if(document.getElementById("workMessage"))document.getElementById("workMessage").textContent="Aucun animal vivant sur cette case."; return; }
+        const ok = Jobs.designateHunt(animal.id);
+        if(document.getElementById("workMessage"))document.getElementById("workMessage").textContent = ok ? "Animal désigné pour la chasse." : "Aucun chasseur disponible ou animal déjà réservé.";
+        return;
+      }
+
       if (commandMode === "placeBlueprint") {
         const type = window.ColonyUI && ColonyUI.buildType;
         const blueprint = type ? Construction.plan(type,Math.floor(tileX),Math.floor(tileY)) : null;
