@@ -95,7 +95,8 @@ window.Raiders = (() => {
         unit.state="attacking";unit.path=[];
         unit.attackTimer-=delta;
         if(unit.attackTimer<=0){
-          target.health=Math.max(0,target.health-unit.damage);
+          if(window.Colonists&&typeof Colonists.takeDamage==="function")Colonists.takeDamage(target.id,unit.damage,"torso");
+          else target.health=Math.max(0,target.health-unit.damage);
           unit.attackTimer=1.6;
         }
         continue;
