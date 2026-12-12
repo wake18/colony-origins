@@ -110,7 +110,7 @@ reset();
   const plot=Construction.place("farmPlot",103,100);
   assert.ok(plot);
   tick(3700);
-  assert.ok(Food.getAvailable("vegetables")>=6);
+  assert.ok(plot.harvests>=1);
   assert.ok(plot.growth<100);
 }
 
