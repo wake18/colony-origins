@@ -5,7 +5,8 @@ window.Farming = (() => {
 
   function update(dt,speed=1) {
     if(!window.Construction)return;
-    const amount=Math.max(0,Number(dt)||0)*Math.max(0,Number(speed)||0)*GROWTH_PER_SECOND;
+    const researchModifier=window.Research?Research.getModifier("cropGrowth"):1;
+    const amount=Math.max(0,Number(dt)||0)*Math.max(0,Number(speed)||0)*GROWTH_PER_SECOND*researchModifier;
     if(amount<=0)return;
     for(const plot of Construction.getAll().filter(b=>b.type==="farmPlot"&&b.built&&b.growth<100)) {
       Construction.updateFarmPlot(plot.id,amount);
