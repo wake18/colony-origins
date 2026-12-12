@@ -858,6 +858,22 @@ window.addEventListener("load", function() {
         return;
       }
 
+      if (command === "hunt") {
+        ColonyUI.commandMode = "hunt";
+        ColonyUI.panelDismissed = true;
+        hidePanel();
+        message.textContent = "Choisis un animal à chasser sur la carte.";
+        return;
+      }
+
+      if (command === "haul") {
+        ColonyUI.commandMode = "haul";
+        ColonyUI.panelDismissed = true;
+        hidePanel();
+        message.textContent = "Choisis une pile de ressources au sol à transporter vers la colonie.";
+        return;
+      }
+
       if (command === "mine") {
         ColonyUI.commandMode = "mine";
         ColonyUI.panelDismissed = true;
