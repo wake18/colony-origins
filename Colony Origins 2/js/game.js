@@ -266,6 +266,28 @@ window.Game = (() => {
         return;
       }
 
+      if (commandMode === "placeBlueprint") {
+        const type = window.ColonyUI && ColonyUI.buildType;
+        const blueprint = type ? Construction.plan(type,Math.floor(tileX),Math.floor(tileY)) : null;
+        if (!blueprint) {
+          if (document.getElementById("constructionMessage")) document.getElementById("constructionMessage").textContent = "Emplacement invalide ou déjà occupé.";
+          return;
+        }
+        let ok = false;
+        if (colonist) ok = Jobs.orderBuild(colonist.id,blueprint.id);
+        else ok = Jobs.designateBuild(blueprint.id);
+        if (!ok) {
+          Construction.removeBlueprint(blueprint.id);
+          if (document.getElementById("constructionMessage")) document.getElementById("constructionMessage").textContent = "Aucun colon qualifié ou emplacement inaccessible.";
+          return;
+        }
+        if (document.getElementById("constructionMessage")) document.getElementById("constructionMessage").textContent = "Plan de " + blueprint.name + " posé. Il sera construit quand les matériaux seront disponibles.";
+        window.ColonyUI.commandMode = null;
+        window.ColonyUI.buildType = null;
+        if (colonist) window.dispatchEvent(new CustomEvent("colonistordergiven"));
+        return;
+      }
+
       if (commandMode === "designateTrees" || commandMode === "designateRocks") {
         const type = commandMode === "designateTrees" ? "harvesting" : "mining";
         const target = type === "harvesting"
