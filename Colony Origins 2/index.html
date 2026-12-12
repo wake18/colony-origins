@@ -62,6 +62,11 @@
       <div class="craftingHeader"><div><strong>👤 Colons de la colonie</strong><small>Sélectionne un colon pour centrer la caméra et gérer ses ordres.</small></div><button id="closeColonistsRoster">✕</button></div>
       <div id="colonistsRoster"></div>
     </section>
+    <section id="researchPanel" aria-label="Recherche technologique">
+      <div class="craftingHeader"><div><strong>🔬 Recherche technologique</strong><small>Choisis un projet ; un colon qualifié travaillera à la table de recherche.</small></div><button id="closeResearchPanel">✕</button></div>
+      <div id="researchStatus"></div>
+      <div id="researchProjects"></div>
+    </section>
     <section id="wildlifePanel" aria-label="Faune et menaces">
       <div class="craftingHeader"><div><strong>🐾 Faune et menaces</strong><small>Population animale et état des raids.</small></div><button id="closeWildlifePanel">✕</button></div>
       <div id="wildlifeList"></div>
@@ -143,6 +148,7 @@
     <button data-menu="research">🔬 <span>Recherche</span></button>
     <button data-menu="construction">🏠 <span>Bâtir</span></button>
     <button data-menu="crafting">⚒️ <span>Artisanat</span></button>
+    <button data-menu="research">🔬 <span>Recherche</span></button>
     <button data-menu="storage">📦 <span>Stockage</span></button>
     <button data-menu="animals">🐾 <span>Animaux</span></button>
   </nav>
@@ -167,6 +173,7 @@
 <script src="js/raiders.js"></script>
 <script src="js/work.js"></script>
 <script src="js/social.js"></script>
+<script src="js/research.js"></script>
 <script src="js/jobs.js"></script>
 <script src="js/crafting.js"></script>
 <script src="js/construction.js"></script>
@@ -205,6 +212,9 @@ window.addEventListener("load", function() {
   const colonistsRoster = document.getElementById("colonistsRoster");
   const wildlifePanel = document.getElementById("wildlifePanel");
   const wildlifeList = document.getElementById("wildlifeList");
+  const researchPanel = document.getElementById("researchPanel");
+  const researchStatus = document.getElementById("researchStatus");
+  const researchProjects = document.getElementById("researchProjects");
 
   window.ColonyUI = {
     commandMode: null,
@@ -217,6 +227,7 @@ window.addEventListener("load", function() {
     storageOpen: false,
     colonistsOpen: false,
     wildlifeOpen: false,
+    researchOpen: false,
     researchOpen: false
   };
 
@@ -524,6 +535,7 @@ window.addEventListener("load", function() {
       ColonyUI.storageOpen ||
       ColonyUI.colonistsOpen ||
       ColonyUI.wildlifeOpen ||
+      ColonyUI.researchOpen ||
       ColonyUI.commandMode !== null ||
       !colonist ||
       ColonyUI.panelDismissed ||
@@ -572,8 +584,50 @@ window.addEventListener("load", function() {
     researchPanel.classList.remove("visible");
     ColonyUI.colonistsOpen=false;
     ColonyUI.wildlifeOpen=false;
+    ColonyUI.researchOpen=false;
+    researchPanel.classList.remove("visible");
     colonistsRosterPanel.classList.remove("visible");
     wildlifePanel.classList.remove("visible");
+  }
+
+  function openResearchPanel() {
+    closeRosterPanels();
+    ColonyUI.craftingOpen=false;ColonyUI.workOpen=false;ColonyUI.constructionOpen=false;ColonyUI.storageOpen=false;
+    ColonyUI.commandMode=null;ColonyUI.panelDismissed=true;
+    craftingPanel.classList.remove("visible");workPanel.classList.remove("visible");
+    constructionPanel.classList.remove("visible");storagePanel.classList.remove("visible");hidePanel();
+    ColonyUI.researchOpen=true;researchPanel.classList.add("visible");
+    renderResearch();
+  }
+
+  function renderResearch() {
+    researchProjects.replaceChildren();
+    const technologies=Research.getTechnologies();
+    const current=Research.getCurrentProject();
+    const bench=Construction.hasWorkstation("research");
+    researchStatus.textContent=!bench
+      ? "Construis une table de recherche pour lancer les projets."
+      : current
+        ? "Projet : "+current.name+" · "+Math.round(current.progressPercent)+"%"
+        : "Table de recherche disponible · aucun projet sélectionné.";
+    technologies.forEach(tech=>{
+      const card=document.createElement("article");
+      card.className="researchCard";
+      const title=document.createElement("strong");title.textContent=tech.name;
+      const description=document.createElement("small");description.textContent=tech.description;
+      const progress=document.createElement("div");progress.className="researchProgress";
+      const fill=document.createElement("div");fill.style.width=tech.progressPercent+"%";progress.appendChild(fill);
+      const status=document.createElement("span");
+      status.textContent=tech.researched?"Terminée":tech.current?"En cours":tech.available?"Disponible":"Prérequis manquants";
+      const button=document.createElement("button");
+      button.textContent=tech.current?"Projet sélectionné":"Lancer";
+      button.disabled=!tech.available||!bench||Boolean(current&&current.id!==tech.id);
+      button.addEventListener("click",()=>{
+        if(Research.selectProject(tech.id)){renderResearch();researchStatus.textContent="Projet "+tech.name+" sélectionné. Un chercheur le prendra automatiquement.";}
+      });
+      card.append(title,description,progress,status,button);
+      researchProjects.appendChild(card);
+    });
   }
 
   function openColonistsPanel() {
@@ -1076,6 +1130,7 @@ window.addEventListener("load", function() {
   window.addEventListener("raidevent", function(event) {
     showMessage("⚠️ RAID : " + event.detail.count + " pillard(s) arrivent près de la colonie !");
     if(ColonyUI.wildlifeOpen)renderWildlife();
+    if(ColonyUI.researchOpen)renderResearch();
   });
 
   window.addEventListener("colonistselected", function() {
@@ -1120,6 +1175,7 @@ window.addEventListener("load", function() {
     .addEventListener("click", closeStoragePanel);
   document.getElementById("closeColonistsRoster").addEventListener("click",()=>{closeRosterPanels();ColonyUI.panelDismissed=false;refreshPanel();});
   document.getElementById("closeWildlifePanel").addEventListener("click",()=>{closeRosterPanels();ColonyUI.panelDismissed=false;refreshPanel();});
+  document.getElementById("closeResearchPanel").addEventListener("click",()=>{closeRosterPanels();ColonyUI.panelDismissed=false;refreshPanel();});
   document.querySelectorAll("[data-storage-type]").forEach(button=>button.addEventListener("click",()=>{
     ColonyUI.storageType=button.dataset.storageType;
     ColonyUI.storageOpen=false;
@@ -1275,6 +1331,10 @@ window.addEventListener("load", function() {
         openWildlifePanel();
         return;
       }
+      if (menu === "research") {
+        openResearchPanel();
+        return;
+      }
 
       message.textContent = "Menu " + menu + " : en développement.";
     });
@@ -1285,6 +1345,7 @@ window.addEventListener("load", function() {
   window.setInterval(refreshPanel, 300);
 
   window.setInterval(function() {
+    if (ColonyUI.researchOpen) renderResearch();
     if (ColonyUI.craftingOpen) {
       renderOrders();
       refreshCraftingColonist();
