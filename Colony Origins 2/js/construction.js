@@ -278,6 +278,13 @@ window.Construction = (() => {
     return building;
   }
 
+  function setBlueprintReserved(id, value) {
+    const blueprint = blueprints.find(item => item.id === id);
+    if (!blueprint) return false;
+    blueprint.reserved = Boolean(value);
+    return true;
+  }
+
   function removeBlueprint(id) {
     const before = blueprints.length;
     blueprints = blueprints.filter(item => item.id !== id);
@@ -479,6 +486,7 @@ window.Construction = (() => {
     plan,
     getBlueprints,
     getBlueprintById,
+    setBlueprintReserved,
     completeBlueprint,
     removeBlueprint,
     getAt,
