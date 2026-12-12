@@ -1,0 +1,21 @@
+name: Colony Origins V1 checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "v1/**"]
+
+jobs:
+  systems:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/core-systems.test.js
+      - run: node --test tests/colony-systems.test.js
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser-smoke.cjs

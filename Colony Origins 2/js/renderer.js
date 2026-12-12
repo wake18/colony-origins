@@ -336,6 +336,20 @@ window.Renderer = (() => {
       }
     }
 
+    if (window.Construction && Construction.getBlueprints) {
+      for (const blueprint of Construction.getBlueprints()) {
+        if (blueprint.x < left-1 || blueprint.x > right+1 || blueprint.y < top-1 || blueprint.y > bottom+1) continue;
+        objects.push({ y: blueprint.y + 0.82, type: "blueprint", object: blueprint });
+      }
+    }
+
+    if (window.Raiders) {
+      for (const raider of Raiders.getAll()) {
+        if (raider.x < left-1 || raider.x > right+1 || raider.y < top-1 || raider.y > bottom+1) continue;
+        objects.push({ y:raider.y, type:"raider", object:raider });
+      }
+    }
+
     if (window.Animals) {
 
       for (const animal of Animals.getAll()) {
@@ -806,12 +820,41 @@ window.Renderer = (() => {
         }
       }
 
+      if (item.type === "blueprint") {
+        const bx = item.object.x * TILE, by = item.object.y * TILE;
+        ctx.save();
+        ctx.fillStyle = "rgba(110,190,220,0.22)";
+        ctx.fillRect(bx+3,by+3,TILE-6,TILE-6);
+        ctx.strokeStyle = "#8bd5e8";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5,3]);
+        ctx.strokeRect(bx+3,by+3,TILE-6,TILE-6);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#e5f7fa";
+        ctx.font = "bold 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(item.object.name,bx+TILE/2,by+24);
+        ctx.restore();
+      }
+
       if (item.type === "building") {
         if (window.PixelArt && PixelArt.drawBuilding) {
           PixelArt.drawBuilding(ctx, item.object);
         } else {
           drawBuilding(item.object);
         }
+      }
+
+      if (item.type === "raider") {
+        const x=item.object.x*TILE,y=item.object.y*TILE;
+        ctx.save();
+        ctx.fillStyle="rgba(20,15,15,.3)";ctx.fillRect(x+8,y+33,24,5);
+        ctx.fillStyle="#543d3a";ctx.fillRect(x+13,y+15,14,18);
+        ctx.fillStyle="#9b5147";ctx.fillRect(x+12,y+6,16,12);
+        ctx.fillStyle="#d7a58a";ctx.fillRect(x+16,y+8,8,7);
+        ctx.fillStyle="#29211f";ctx.fillRect(x+14,y+3,12,5);
+        ctx.fillStyle="#e9b5a2";ctx.fillRect(x+18,y+10,2,2);
+        ctx.restore();
       }
 
       if (item.type === "animal") {
@@ -984,6 +1027,21 @@ window.Renderer = (() => {
             PixelArt.drawShoreEdge && PixelArt.drawShoreEdge(ctx, x, y, edge);
           }
         }
+      }
+    }
+
+    if (window.ColonyStorage) {
+      for (const zone of ColonyStorage.getAll()) {
+        if (!zone.enabled || zone.x > right || zone.x+zone.width < left || zone.y > bottom || zone.y+zone.height < top) continue;
+        ctx.save();
+        ctx.fillStyle = zone.type === "freezer" ? "rgba(110,190,230,0.16)" : zone.type === "refrigerator" ? "rgba(90,170,190,0.15)" : "rgba(220,190,120,0.12)";
+        ctx.strokeStyle = zone.type === "freezer" ? "#8bd5ee" : zone.type === "refrigerator" ? "#7ac5d1" : "#d6bb7c";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6,4]);
+        ctx.fillRect(zone.x*TILE,zone.y*TILE,zone.width*TILE,zone.height*TILE);
+        ctx.strokeRect(zone.x*TILE,zone.y*TILE,zone.width*TILE,zone.height*TILE);
+        ctx.setLineDash([]);
+        ctx.restore();
       }
     }
   }
@@ -1284,6 +1342,21 @@ window.Renderer = (() => {
       ctx.strokeStyle = "#493522";
       ctx.strokeRect(x + 5, y + 5, 30, 31);
 
+    } else if (type === "farmPlot") {
+      ctx.fillStyle="#76563a";ctx.fillRect(x+2,y+5,36,31);
+      ctx.fillStyle="#9b754b";
+      for(let row=0;row<3;row++)ctx.fillRect(x+4,y+9+row*9,32,4);
+      const growth=Math.max(0,Math.min(1,(building.growth||0)/100));
+      const height=4+growth*12;
+      ctx.fillStyle="#4d7b3d";
+      for(let row=0;row<3;row++){
+        for(let plant=0;plant<4;plant++){
+          const px=x+7+plant*8,py=y+9+row*9;
+          ctx.fillRect(px,py-height/2,3,height);
+          ctx.fillRect(px-2,py-height/2+3,3,3);
+        }
+      }
+      if(growth>=1){ctx.fillStyle="#d6b84f";for(let plant=0;plant<4;plant++)ctx.fillRect(x+7+plant*8,y+7,4,4);}
     } else if (type === "storage") {
 
       ctx.fillStyle = "#694a30";

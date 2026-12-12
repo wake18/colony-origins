@@ -31,6 +31,8 @@ window.GroundItems = (() => {
     return made;
   }
   function getAll() { return items.slice(); }
+  function getState() { return { items: JSON.parse(JSON.stringify(items)), nextId }; }
+  function restore(state) { if(!state||!Array.isArray(state.items))return false;items=state.items.map(i=>({...i,reserved:false}));nextId=Number(state.nextId)||items.reduce((m,i)=>Math.max(m,i.id||0),0)+1;return true; }
   function getAt(x, y) { return items.filter(i => i.x === x && i.y === y); }
   function take(id, amount) {
     const item = items.find(i => i.id === id); if (!item) return 0;
@@ -41,9 +43,9 @@ window.GroundItems = (() => {
   function reset() { items = []; nextId = 1; }
   function seedStartingSupplies() {
     add("wood", 35, 99, 101); add("stone", 24, 102, 99);
-    add("ironOre", 12, 97, 102); add("berries", 8, 103, 101);
+    add("ironOre", 12, 97, 102); add("berries", 18, 103, 101); add("meals", 6, 102, 102); add("medicine", 3, 98, 103);
     add("weapon", 1, 101, 103, { name: "Lance de fortune" });
     add("weapon", 1, 100, 103, { name: "Arc rudimentaire" });
   }
-  return { STACK_LIMITS, add, getAll, getAt, take, remove, reset, seedStartingSupplies };
+  return { STACK_LIMITS, add, getAll, getState, restore, getAt, take, remove, reset, seedStartingSupplies };
 })();

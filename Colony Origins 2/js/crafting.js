@@ -226,17 +226,26 @@ window.Crafting = (() => {
     if (!Resources.canAfford(recipe.ingredients)) {
       return false;
     }
+    for (const [ingredient, amount] of Object.entries(recipe.ingredients)) {
+      if (window.Food && Food.definitions && Food.definitions[ingredient] &&
+          Food.getAvailable(ingredient) < amount) return false;
+    }
 
-    if (!Resources.spend(recipe.ingredients)) {
-      return false;
+    for (const [ingredient, amount] of Object.entries(recipe.ingredients)) {
+      const isFood = window.Food && Food.definitions && Food.definitions[ingredient];
+      const consumed = isFood
+        ? Food.consume(ingredient,amount)
+        : Resources.remove(ingredient,amount);
+      if (!consumed) return false;
     }
 
     for (const resource in recipe.results) {
-
-      Resources.add(
-        resource,
-        recipe.results[resource]
-      );
+      const amount = recipe.results[resource];
+      if (window.Food && Food.definitions && Food.definitions[resource]) {
+        Food.add(resource,amount);
+      } else {
+        Resources.add(resource,amount);
+      }
     }
 
     return true;
@@ -351,6 +360,13 @@ window.Crafting = (() => {
     return true;
   }
 
+  function getState() { return { orders: JSON.parse(JSON.stringify(orders)), nextOrderId }; }
+  function restore(state) {
+    if(!state||!Array.isArray(state.orders))return false;
+    orders=state.orders.map(order=>({ ...order, assignedTo:null, status:order.status==="completed"?"completed":order.status==="cancelled"?"cancelled":"waiting" }));
+    nextOrderId=Number(state.nextOrderId)||orders.reduce((m,o)=>Math.max(m,o.id||0),0)+1;return true;
+  }
+
   // COMMANDES DISPONIBLES
   function getAvailableOrders() {
 
@@ -410,6 +426,8 @@ window.Crafting = (() => {
   return {
 
     getRecipes,
+    getState,
+    restore,
     getRecipe,
 
     canCraft,

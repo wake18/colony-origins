@@ -126,14 +126,32 @@ window.Colonists = (() => {
         farming: Number(skills.farming) || 0,
         crafting: Number(skills.crafting) || 0,
         plants: Number(skills.plants) || 0,
-        mining: Number(skills.mining) || 0
+        mining: Number(skills.mining) || 0,
+        medicine: Number(skills.medicine) || 0,
+        research: Number(skills.research) || 0
       },
 
       needs: {
         hunger: 100,
         rest: 100,
         recreation: 100,
+        social: 100,
         mood: 100
+      },
+
+      injuries: [],
+      relationships: {},
+
+      workPriorities: {
+        construction: (Number(skills.construction) || 0) > 0 ? 3 : 0,
+        hunting: (Number(skills.hunting) || 0) > 0 ? 3 : 0,
+        hauling: 3,
+        mining: (Number(skills.mining) || 0) > 0 ? 3 : 0,
+        plants: (Number(skills.plants) || 0) > 0 ? 3 : 0,
+        crafting: (Number(skills.crafting) || 0) > 0 ? 3 : 0,
+        cooking: (Number(skills.cooking) || 0) > 0 ? 3 : 0,
+        medical: (Number(skills.medicine) || 0) > 0 ? 3 : 0,
+        research: (Number(skills.research) || 0) > 0 ? 3 : 0
       },
 
       // Les besoins évoluent avec le temps de jeu.
@@ -189,7 +207,9 @@ window.Colonists = (() => {
           farming: 2,
           crafting: 3,
           plants: 4,
-          mining: 2
+          mining: 2,
+          medicine: 2,
+          research: 4
         }
       },
 
@@ -213,7 +233,9 @@ window.Colonists = (() => {
           farming: 3,
           crafting: 4,
           plants: 2,
-          mining: 3
+          mining: 3,
+          medicine: 5,
+          research: 5
         }
       },
 
@@ -237,7 +259,9 @@ window.Colonists = (() => {
           farming: 5,
           crafting: 2,
           plants: 4,
-          mining: 4
+          mining: 4,
+          medicine: 3,
+          research: 2
         }
       }
     ];
@@ -333,6 +357,18 @@ window.Colonists = (() => {
 
   function getAll() {
     return colonists;
+  }
+
+  function getState() {
+    return { colonists: colonists.map(c => ({ ...c, job:null, orderQueue:[], path:[] })), selectedId, nextId };
+  }
+
+  function restore(state) {
+    if (!state || !Array.isArray(state.colonists)) return false;
+    colonists=state.colonists.map(c=>({ ...c, job:null, orderQueue:[], path:[], state:c.health<=0?"downed":"idle" }));
+    nextId=Number(state.nextId)||colonists.reduce((m,c)=>Math.max(m,c.id||0),0)+1;
+    selectedId=colonists.some(c=>c.id===state.selectedId)?state.selectedId:null;
+    return true;
   }
 
   function getById(id) {
@@ -495,21 +531,29 @@ window.Colonists = (() => {
     // La faim augmente continuellement, même pendant le repos.
     colonist.needs.hunger = Math.max(
       0,
-      colonist.needs.hunger - delta * 0.018
+      colonist.needs.hunger - delta * 0.8
     );
 
-    // Un colon actif se fatigue ; un colon inactif récupère.
-    if (active) {
-      colonist.needs.rest = Math.max(
-        0,
-        colonist.needs.rest - delta * 0.014
-      );
+    // Le repos n'est récupéré que pendant le sommeil ; l'inactivité ne remplace pas une nuit.
+    if (colonist.state === "sleeping") {
+      colonist.needs.rest = Math.min(100, colonist.needs.rest + delta * 2.5);
+      colonist.needs.recreation = Math.min(100, colonist.needs.recreation + delta * 0.5);
+      if (colonist.needs.rest >= 96) colonist.state = "idle";
     } else {
-      colonist.needs.rest = Math.min(
-        100,
-        colonist.needs.rest + delta * 0.035
-      );
+      colonist.needs.rest = Math.max(0, colonist.needs.rest - delta * (active ? 1.5 : 0.3));
+      colonist.needs.recreation = Math.max(0, colonist.needs.recreation - delta * (active ? 0.3 : 0.1));
+      if (colonist.needs.rest <= 8 && colonist.job && colonist.job.manual === false && window.Jobs) {
+        Jobs.releaseJob(colonist.job);
+      }
+      if (
+        colonist.needs.rest <= 8 &&
+        !colonist.job &&
+        (!colonist.path || colonist.path.length === 0) &&
+        (!Array.isArray(colonist.orderQueue) || colonist.orderQueue.length === 0)
+      ) colonist.state = "sleeping";
     }
+
+    colonist.needs.social = Math.max(0,colonist.needs.social - delta * 0.02);
 
     // Manger automatiquement dès que la faim devient préoccupante.
     tryAutoEat(colonist);
@@ -517,11 +561,16 @@ window.Colonists = (() => {
     // La faim et la fatigue pèsent sur l'humeur.
     const hungerPenalty = Math.max(0, 55 - colonist.needs.hunger) * 0.9;
     const restPenalty = Math.max(0, 45 - colonist.needs.rest) * 0.75;
+    const recreationPenalty = Math.max(0, 35 - colonist.needs.recreation) * 0.25;
+    const socialPenalty = Math.max(0, 40 - colonist.needs.social) * 0.3;
+    const relationValues = Object.values(colonist.relationships || {});
+    const averageRelation = relationValues.length ? relationValues.reduce((sum,value)=>sum+(Number(value)||0),0)/relationValues.length : 0;
+    const relationPenalty = Math.max(0,-averageRelation) * 0.15;
     const healthPenalty = Math.max(0, 70 - colonist.health) * 0.35;
 
     colonist.needs.mood = Math.max(
       0,
-      Math.min(100, 100 - hungerPenalty - restPenalty - healthPenalty)
+      Math.min(100, 100 - hungerPenalty - restPenalty - recreationPenalty - socialPenalty - relationPenalty - healthPenalty)
     );
 
     // La famine finit par affecter la santé.
@@ -533,6 +582,41 @@ window.Colonists = (() => {
     if (colonist.needs.rest <= 0) {
       colonist.health = Math.max(0, colonist.health - delta * 0.025);
     }
+  }
+
+  function takeDamage(id, amount, part = "torso") {
+    const colonist=getById(id);
+    amount=Number(amount);
+    if(!colonist||colonist.health<=0||!Number.isFinite(amount)||amount<=0)return false;
+    colonist.health=Math.max(0,colonist.health-amount);
+    if(!Array.isArray(colonist.injuries))colonist.injuries=[];
+    colonist.injuries.push({id:Date.now()+Math.random(),part,severity:amount,bleeding:amount*0.0015,infection:0});
+    if(colonist.health<=0)colonist.state="downed";
+    return true;
+  }
+
+  function heal(id, amount) {
+    const colonist=getById(id);
+    amount=Number(amount);
+    if(!colonist||!Number.isFinite(amount)||amount<=0)return false;
+    let remaining=amount;
+    for(const injury of (colonist.injuries||[])){
+      const healed=Math.min(injury.severity,remaining);
+      injury.severity-=healed;
+      injury.bleeding=Math.max(0,injury.bleeding-healed*0.0015);
+      remaining-=healed;
+      if(remaining<=0)break;
+    }
+    colonist.injuries=(colonist.injuries||[]).filter(injury=>injury.severity>0.5);
+    colonist.health=Math.min(100,colonist.health+amount);
+    if(colonist.health>0&&colonist.state==="downed")colonist.state="idle";
+    return true;
+  }
+
+  function updateInjuries(colonist,delta) {
+    if(!Array.isArray(colonist.injuries))return;
+    const bleeding=colonist.injuries.reduce((sum,injury)=>sum+(Number(injury.bleeding)||0),0);
+    if(bleeding>0)colonist.health=Math.max(0,colonist.health-bleeding*delta);
   }
 
   // =========================================
@@ -549,9 +633,16 @@ window.Colonists = (() => {
 
     for (const colonist of colonists) {
 
+      updateInjuries(colonist,delta);
       updateNeeds(colonist, delta);
 
       if (colonist.health <= 0) {
+        if (colonist.job && window.Jobs) Jobs.releaseJob(colonist.job);
+        if (Array.isArray(colonist.orderQueue) && window.Jobs) {
+          for (const queued of [...colonist.orderQueue]) Jobs.cancelJob(queued);
+        }
+        colonist.orderQueue = [];
+        colonist.job = null;
         colonist.state = "downed";
         colonist.path = [];
         continue;
@@ -637,7 +728,7 @@ window.Colonists = (() => {
         colonist.state = "working";
         colonist.workAnimation += delta * 4;
 
-      } else {
+      } else if (colonist.state !== "sleeping") {
 
         colonist.state = "idle";
       }
@@ -719,6 +810,8 @@ window.Colonists = (() => {
     getRaces,
 
     getAll,
+    getState,
+    restore,
     getById,
     getSelected,
 
@@ -729,6 +822,8 @@ window.Colonists = (() => {
     setPath,
     assignJob,
     clearJob,
+    takeDamage,
+    heal,
 
     update,
     getStatistics,

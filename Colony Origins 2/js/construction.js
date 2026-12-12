@@ -4,7 +4,9 @@
 window.Construction = (() => {
 
   let buildings = [];
+  let blueprints = [];
   let nextId = 1;
+  let nextBlueprintId = 1;
 
   // DÉFINITIONS DES BÂTIMENTS
 
@@ -40,6 +42,22 @@ window.Construction = (() => {
       cost: { wood: 2 },
       blocksMovement: false,
       workstation: null
+    },
+
+    farmPlot: {
+      name: "Champ cultivable",
+      category: "farming",
+      cost: { wood: 4 },
+      blocksMovement: false,
+      workstation: null
+    },
+
+    researchBench: {
+      name: "Table de recherche",
+      category: "production",
+      cost: { wood: 30, stone: 15 },
+      blocksMovement: false,
+      workstation: "research"
     },
 
     bed: {
@@ -244,6 +262,51 @@ window.Construction = (() => {
 
   }
 
+  // PLANS DE CONSTRUCTION : les colons doivent réaliser le travail.
+  function plan(type, x, y) {
+    const definition = definitions[type];
+    if (!definition || !window.World) return null;
+    x = Math.floor(Number(x)); y = Math.floor(Number(y));
+    if (!Number.isFinite(x) || !Number.isFinite(y) ||
+        x < 0 || y < 0 || x >= World.SIZE || y >= World.SIZE ||
+        !World.isWalkable(x,y) || getAt(x,y) ||
+        blueprints.some(b => b.x === x && b.y === y)) return null;
+    const blueprint = { id: nextBlueprintId++, type, name: definition.name, x, y, cost: { ...definition.cost }, workRequired: 4, progress: 0, reserved: false };
+    blueprints.push(blueprint);
+    return { ...blueprint, cost: { ...blueprint.cost } };
+  }
+
+  function getBlueprints() {
+    return blueprints.map(b => ({ ...b, cost: { ...b.cost } }));
+  }
+
+  function getBlueprintById(id) {
+    const b = blueprints.find(item => item.id === id);
+    return b ? { ...b, cost: { ...b.cost } } : null;
+  }
+
+  function completeBlueprint(id) {
+    const blueprint = blueprints.find(item => item.id === id);
+    if (!blueprint || !Resources.canAfford(blueprint.cost)) return null;
+    const building = place(blueprint.type, blueprint.x, blueprint.y);
+    if (!building) return null;
+    blueprints = blueprints.filter(item => item !== blueprint);
+    return building;
+  }
+
+  function setBlueprintReserved(id, value) {
+    const blueprint = blueprints.find(item => item.id === id);
+    if (!blueprint) return false;
+    blueprint.reserved = Boolean(value);
+    return true;
+  }
+
+  function removeBlueprint(id) {
+    const before = blueprints.length;
+    blueprints = blueprints.filter(item => item.id !== id);
+    return blueprints.length !== before;
+  }
+
   // CONSTRUIRE UN BÂTIMENT
 
   function place(type, x, y) {
@@ -284,6 +347,9 @@ window.Construction = (() => {
       temperature: definition.temperature ?? null,
 
       health: 100,
+      growth: type === "farmPlot" ? 0 : null,
+      cropType: type === "farmPlot" ? "vegetables" : null,
+      harvests: 0,
 
       built: true
 
@@ -293,6 +359,20 @@ window.Construction = (() => {
 
     return building;
 
+  }
+
+  function updateFarmPlot(id,amount) {
+    const plot=buildings.find(b=>b.id===id&&b.type==="farmPlot");
+    if(!plot||plot.growth>=100)return false;
+    plot.growth=Math.min(100,plot.growth+Math.max(0,Number(amount)||0));
+    return true;
+  }
+
+  function harvestFarmPlot(id) {
+    const plot=buildings.find(b=>b.id===id&&b.type==="farmPlot");
+    if(!plot||plot.growth<100)return false;
+    plot.growth=0;plot.harvests=(plot.harvests||0)+1;
+    return {type:plot.cropType||"vegetables",amount:6};
   }
 
   // SUPPRIMER UN BÂTIMENT
@@ -418,12 +498,20 @@ window.Construction = (() => {
 
   }
 
+  function getState() { return { buildings: JSON.parse(JSON.stringify(buildings)), blueprints: JSON.parse(JSON.stringify(blueprints)), nextId, nextBlueprintId }; }
+  function restore(state) {
+    if(!state||!Array.isArray(state.buildings)||!Array.isArray(state.blueprints))return false;
+    buildings=state.buildings;blueprints=state.blueprints.map(b=>({...b,reserved:false}));nextId=Number(state.nextId)||1;nextBlueprintId=Number(state.nextBlueprintId)||1;return true;
+  }
+
   // RÉINITIALISER
 
   function reset() {
 
     buildings = [];
+    blueprints = [];
     nextId = 1;
+    nextBlueprintId = 1;
 
   }
 
@@ -431,13 +519,23 @@ window.Construction = (() => {
 
     getDefinitions,
     getDefinition,
+    getState,
+    restore,
 
     getAll,
     getById,
+    plan,
+    getBlueprints,
+    getBlueprintById,
+    setBlueprintReserved,
+    completeBlueprint,
+    removeBlueprint,
     getAt,
 
     canPlace,
     place,
+    updateFarmPlot,
+    harvestFarmPlot,
     remove,
 
     isBlocked,

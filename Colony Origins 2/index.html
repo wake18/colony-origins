@@ -41,6 +41,7 @@
       <section class="race-details" id="raceDetails"></section>
 
       <button id="startColonyButton" class="start-colony-button">COMMENCER L’AVENTURE</button>
+      <button id="continueColonyButton" class="start-colony-button" style="display:none">CONTINUER LA COLONIE</button>
       <p class="new-game-footnote">Tu peux mélanger les races comme tu le souhaites.</p>
     </div>
   </section>
@@ -56,6 +57,36 @@
 
   <main id="game-area">
     <canvas id="world"></canvas>
+
+    <section id="colonistsRosterPanel" aria-label="Liste des colons">
+      <div class="craftingHeader"><div><strong>👤 Colons de la colonie</strong><small>Sélectionne un colon pour centrer la caméra et gérer ses ordres.</small></div><button id="closeColonistsRoster">✕</button></div>
+      <div id="colonistsRoster"></div>
+    </section>
+    <section id="researchPanel" aria-label="Recherche technologique">
+      <div class="craftingHeader"><div><strong>🔬 Recherche technologique</strong><small>Choisis un projet ; un colon qualifié travaillera à la table de recherche.</small></div><button id="closeResearchPanel">✕</button></div>
+      <div id="researchStatus"></div>
+      <div id="researchProjects"></div>
+    </section>
+    <section id="wildlifePanel" aria-label="Faune et menaces">
+      <div class="craftingHeader"><div><strong>🐾 Faune et menaces</strong><small>Population animale et état des raids.</small></div><button id="closeWildlifePanel">✕</button></div>
+      <div id="wildlifeList"></div>
+    </section>
+    <section id="storagePanel" aria-label="Zones de stockage">
+      <div class="craftingHeader"><div><strong>📦 Zones de stockage</strong><small>Choisis un type puis place une zone 4 × 4 sur la carte.</small></div><button id="closeStoragePanel">✕</button></div>
+      <div class="storageChoices"><button data-storage-type="stockpile">📦 Stockage classique</button><button data-storage-type="refrigerator">❄️ Réfrigérateur</button><button data-storage-type="freezer">🧊 Congélateur</button></div>
+      <div id="storageZones"></div><div id="storageMessage" role="status">Une zone de stockage initiale est créée près de la colonie.</div>
+    </section>
+    <section id="constructionPanel" aria-label="Construction">
+      <div class="craftingHeader"><div><strong>🏠 Plans de construction</strong><small>Choisis un bâtiment, puis clique sur une case libre.</small></div><button id="closeConstructionPanel">✕</button></div>
+      <div id="buildingChoices" class="buildingChoices"></div>
+      <div id="constructionMessage" role="status">Les plans nécessitent des matériaux disponibles dans le stock de la colonie.</div>
+    </section>
+    <section id="workPanel" aria-label="Priorités de travail">
+      <div class="craftingHeader"><div><strong>📋 Priorités de travail</strong><small>1 = priorité maximale · 4 = faible · 0 = désactivé</small></div><button id="closeWorkPanel">✕</button></div>
+      <div id="workPriorityTable"></div>
+      <div class="workDesignations"><strong>Désignations de travail</strong><p>Marque des arbres ou des rochers : les colons disponibles les traiteront selon leurs priorités.</p><button id="designateTrees">🪓 Marquer les arbres</button><button id="designateRocks">⛏️ Marquer les rochers</button><button id="designateAnimals">🏹 Marquer les animaux</button></div>
+      <div id="workMessage" role="status"></div>
+    </section>
 
     <section id="craftingPanel">
       <div class="craftingHeader">
@@ -84,6 +115,11 @@
     </div>
     <div id="colonistDetails">
       <div class="statLine"><span>Santé</span><span id="colonistHealth">100%</span></div>
+      <div class="statLine"><span>Blessures</span><span id="colonistInjuries">0</span></div>
+      <div class="statLine"><span>Faim</span><span id="colonistHunger">100%</span></div>
+      <div class="statLine"><span>Repos</span><span id="colonistRest">100%</span></div>
+      <div class="statLine"><span>Humeur</span><span id="colonistMood">100%</span></div>
+      <div class="statLine"><span>Relations</span><span id="colonistRelations">—</span></div>
       <div class="statLine"><span>Compétences</span><span id="colonistSkills">--</span></div>
     </div>
     <div class="commandTitle">ORDRES</div>
@@ -92,6 +128,7 @@
       <button class="commandButton" data-command="harvest">🪓 <span>Couper du bois</span></button>
       <button class="commandButton" data-command="mine">⛏️ <span>Miner</span></button>
       <button class="commandButton" data-command="hunt">🏹 <span>Chasser</span></button>
+      <button class="commandButton" data-command="attack">⚔️ <span>Attaquer</span></button>
       <button class="commandButton" data-command="build">🔨 <span>Construire</span></button>
       <button class="commandButton" data-command="haul">📦 <span>Transporter</span></button>
       <button class="commandButton" data-command="craft">⚒️ <span>Fabriquer</span></button>
@@ -102,6 +139,8 @@
 
   <nav id="menuBar">
     <button data-menu="colonists">👤 <span>Colons</span></button>
+    <button data-menu="work">📋 <span>Travail</span></button>
+    <button data-menu="research">🔬 <span>Recherche</span></button>
     <button data-menu="construction">🏠 <span>Bâtir</span></button>
     <button data-menu="crafting">⚒️ <span>Artisanat</span></button>
     <button data-menu="storage">📦 <span>Stockage</span></button>
@@ -113,6 +152,8 @@
     <button id="speed1">1x</button>
     <button id="speed2">2x</button>
     <button id="speed3">3x</button>
+    <button id="saveButton">💾</button>
+    <button id="loadButton">↩</button>
   </footer>
 
   <div id="loading">Initialisation de la colonie...</div>
@@ -123,9 +164,14 @@
 <script src="js/colonists.js"></script>
 <script src="js/resources.js"></script>
 <script src="js/animals.js"></script>
+<script src="js/raiders.js"></script>
+<script src="js/work.js"></script>
+<script src="js/social.js"></script>
+<script src="js/research.js"></script>
 <script src="js/jobs.js"></script>
 <script src="js/crafting.js"></script>
 <script src="js/construction.js"></script>
+<script src="js/farming.js"></script>
 <script src="js/food.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/grounditems.js"></script>
@@ -143,11 +189,35 @@ window.addEventListener("load", function() {
   const ordersList = document.getElementById("craftingOrders");
   const craftingMessage = document.getElementById("craftingMessage");
   const craftingColonistInfo = document.getElementById("craftingColonistInfo");
+  const researchPanel = document.getElementById("researchPanel");
+  const researchStatus = document.getElementById("researchStatus");
+  const researchProjects = document.getElementById("researchProjects");
+  const workPanel = document.getElementById("workPanel");
+  const workPriorityTable = document.getElementById("workPriorityTable");
+  const workMessage = document.getElementById("workMessage");
+  const constructionPanel = document.getElementById("constructionPanel");
+  const buildingChoices = document.getElementById("buildingChoices");
+  const constructionMessage = document.getElementById("constructionMessage");
+  const storagePanel = document.getElementById("storagePanel");
+  const storageZones = document.getElementById("storageZones");
+  const storageMessage = document.getElementById("storageMessage");
+  const colonistsRosterPanel = document.getElementById("colonistsRosterPanel");
+  const colonistsRoster = document.getElementById("colonistsRoster");
+  const wildlifePanel = document.getElementById("wildlifePanel");
+  const wildlifeList = document.getElementById("wildlifeList");
 
   window.ColonyUI = {
     commandMode: null,
     panelDismissed: false,
-    craftingOpen: false
+    craftingOpen: false,
+    workOpen: false,
+    constructionOpen: false,
+    buildType: null,
+    storageType: null,
+    storageOpen: false,
+    colonistsOpen: false,
+    wildlifeOpen: false,
+    researchOpen: false
   };
 
   panel.classList.remove("visible");
@@ -156,6 +226,9 @@ window.addEventListener("load", function() {
   // CRÉATION DE LA COLONIE
   const newGameScreen = document.getElementById("newGameScreen");
   const startButton = document.getElementById("startColonyButton");
+  const continueButton = document.getElementById("continueColonyButton");
+  const saveButton = document.getElementById("saveButton");
+  const loadButton = document.getElementById("loadButton");
   const founderNames = ["Alex", "Morgan", "Sam"];
   const portraitPath = "assets/portrait/";
 
@@ -375,6 +448,35 @@ window.addEventListener("load", function() {
 
   renderFounderCarousel();
 
+  continueButton.style.display = Game.hasSave() ? "block" : "none";
+  loadButton.disabled = !Game.hasSave();
+
+  continueButton.addEventListener("click", function() {
+    continueButton.disabled = true;
+    loading.textContent = "Chargement de la colonie...";
+    loading.style.display = "flex";
+    if (Game.load()) {
+      newGameScreen.style.display = "none";
+      loading.style.display = "none";
+      loadButton.disabled = false;
+    } else {
+      loading.textContent = "Impossible de charger la sauvegarde.";
+      continueButton.disabled = false;
+    }
+  });
+
+  saveButton.addEventListener("click", function() {
+    const ok = Game.save();
+    message.textContent = ok ? "Colonie sauvegardée." : "Échec de la sauvegarde : espace de stockage indisponible.";
+    loadButton.disabled = !Game.hasSave();
+  });
+
+  loadButton.addEventListener("click", function() {
+    if (!Game.hasSave()) { message.textContent = "Aucune sauvegarde disponible."; return; }
+    if (Game.load()) message.textContent = "Sauvegarde chargée.";
+    else message.textContent = "Impossible de charger la sauvegarde.";
+  });
+
   startButton.addEventListener("click", function() {
     if (!window.Game || typeof Game.initialize !== "function") {
       alert("Le moteur du jeu est introuvable. Vérifie les fichiers JavaScript.");
@@ -417,6 +519,13 @@ window.addEventListener("load", function() {
 
     if (
       ColonyUI.craftingOpen ||
+      ColonyUI.workOpen ||
+      ColonyUI.constructionOpen ||
+      ColonyUI.storageOpen ||
+      ColonyUI.colonistsOpen ||
+      ColonyUI.wildlifeOpen ||
+      ColonyUI.researchOpen ||
+      ColonyUI.commandMode !== null ||
       !colonist ||
       ColonyUI.panelDismissed ||
       ColonyUI.commandMode === "harvest"
@@ -432,6 +541,8 @@ window.addEventListener("load", function() {
       ? colonist.orderQueue.length
       : 0;
     document.getElementById("colonistState").textContent =
+      colonist.state === "downed" ? "À terre" :
+      colonist.state === "sleeping" ? "Dort" :
       colonist.state === "moving"
         ? "En déplacement" + (queuedCount ? " · " + queuedCount + " ordre(s) après" : "")
         : colonist.state === "working"
@@ -440,8 +551,14 @@ window.addEventListener("load", function() {
             ? queuedCount + " ordre(s) en attente"
             : "Inactif";
 
-    document.getElementById("colonistHealth").textContent =
-      Math.round(colonist.health) + "%";
+    document.getElementById("colonistHealth").textContent = Math.round(colonist.health) + "%";
+    document.getElementById("colonistInjuries").textContent = String((colonist.injuries || []).length);
+    document.getElementById("colonistHunger").textContent = Math.round(colonist.needs.hunger) + "%";
+    document.getElementById("colonistRest").textContent = Math.round(colonist.needs.rest) + "%";
+    document.getElementById("colonistSocial").textContent = Math.round(colonist.needs.social) + "%";
+    document.getElementById("colonistMood").textContent = Math.round(colonist.needs.mood) + "%";
+    const relations = window.Social ? Social.getRelationships(colonist.id) : [];
+    document.getElementById("colonistRelations").textContent = relations.length ? relations[0].name + " (" + Math.round(relations[0].value) + ")" : "—";
 
     const skills = colonist.skills || {};
 
@@ -449,6 +566,265 @@ window.addEventListener("load", function() {
       "Plantes " + (skills.plants || 0) +
       " · Artisanat " + (skills.crafting || 0) +
       " · Cuisine " + (skills.cooking || 0);
+  }
+
+  function closeRosterPanels() {
+    ColonyUI.researchOpen=false;
+    researchPanel.classList.remove("visible");
+    ColonyUI.colonistsOpen=false;
+    ColonyUI.wildlifeOpen=false;
+    colonistsRosterPanel.classList.remove("visible");
+    wildlifePanel.classList.remove("visible");
+  }
+
+  function openResearchPanel() {
+    closeRosterPanels();
+    ColonyUI.craftingOpen=false;ColonyUI.workOpen=false;ColonyUI.constructionOpen=false;ColonyUI.storageOpen=false;
+    ColonyUI.commandMode=null;ColonyUI.panelDismissed=true;
+    craftingPanel.classList.remove("visible");workPanel.classList.remove("visible");
+    constructionPanel.classList.remove("visible");storagePanel.classList.remove("visible");hidePanel();
+    ColonyUI.researchOpen=true;researchPanel.classList.add("visible");
+    renderResearch();
+  }
+
+  function renderResearch() {
+    researchProjects.replaceChildren();
+    const technologies=Research.getTechnologies();
+    const current=Research.getCurrentProject();
+    const bench=Construction.hasWorkstation("research");
+    researchStatus.textContent=!bench
+      ? "Construis une table de recherche pour lancer les projets."
+      : current
+        ? "Projet : "+current.name+" · "+Math.round(current.progressPercent)+"%"
+        : "Table de recherche disponible · aucun projet sélectionné.";
+    technologies.forEach(tech=>{
+      const card=document.createElement("article");
+      card.className="researchTechRow researchCard";
+      const title=document.createElement("strong");title.textContent=tech.name;
+      const description=document.createElement("small");description.textContent=tech.description;
+      const progress=document.createElement("div");progress.className="researchProgress";
+      const fill=document.createElement("div");fill.style.width=tech.progressPercent+"%";progress.appendChild(fill);
+      const status=document.createElement("span");
+      status.textContent=tech.researched?"Terminée":tech.current?"En cours":tech.available?"Disponible":"Prérequis manquants";
+      const button=document.createElement("button");
+      button.textContent=tech.current?"Projet sélectionné":"Lancer";
+      button.disabled=!tech.available||!bench||Boolean(current&&current.id!==tech.id);
+      button.addEventListener("click",()=>{
+        if(Research.selectProject(tech.id)){renderResearch();researchStatus.textContent="Projet "+tech.name+" sélectionné. Un chercheur le prendra automatiquement.";}
+      });
+      card.append(title,description,progress,status,button);
+      researchProjects.appendChild(card);
+    });
+  }
+
+  function openColonistsPanel() {
+    closeRosterPanels();
+    ColonyUI.researchOpen=false;researchPanel.classList.remove("visible");
+    ColonyUI.craftingOpen=false;ColonyUI.workOpen=false;ColonyUI.constructionOpen=false;ColonyUI.storageOpen=false;
+    ColonyUI.commandMode=null;ColonyUI.panelDismissed=true;
+    craftingPanel.classList.remove("visible");workPanel.classList.remove("visible");
+    constructionPanel.classList.remove("visible");storagePanel.classList.remove("visible");hidePanel();
+    ColonyUI.colonistsOpen=true;colonistsRosterPanel.classList.add("visible");
+    renderColonistsRoster();
+  }
+
+  function renderColonistsRoster() {
+    colonistsRoster.replaceChildren();
+    Colonists.getAll().forEach(colonist=>{
+      const button=document.createElement("button");
+      button.className="rosterColonist";
+      const status=colonist.state==="downed"?"À terre":colonist.state==="sleeping"?"Dort":colonist.state==="working"?"Au travail":colonist.state==="moving"?"En déplacement":"Inactif";
+      button.innerHTML="<strong>"+colonist.name+"</strong><small>"+status+" · Santé "+Math.round(colonist.health)+"% · Humeur "+Math.round(colonist.needs.mood)+"%</small>";
+      button.addEventListener("click",()=>{
+        Colonists.select(colonist.id);
+        Camera.centerOnTile(colonist.x,colonist.y);
+        closeRosterPanels();
+        ColonyUI.panelDismissed=false;
+        window.dispatchEvent(new CustomEvent("colonistselected",{detail:{colonistId:colonist.id}}));
+      });
+      colonistsRoster.appendChild(button);
+    });
+  }
+
+  function openWildlifePanel() {
+    closeRosterPanels();
+    ColonyUI.researchOpen=false;researchPanel.classList.remove("visible");
+    ColonyUI.craftingOpen=false;ColonyUI.workOpen=false;ColonyUI.constructionOpen=false;ColonyUI.storageOpen=false;
+    ColonyUI.commandMode=null;ColonyUI.panelDismissed=true;
+    craftingPanel.classList.remove("visible");workPanel.classList.remove("visible");
+    constructionPanel.classList.remove("visible");storagePanel.classList.remove("visible");hidePanel();
+    ColonyUI.wildlifeOpen=true;wildlifePanel.classList.add("visible");
+    renderWildlife();
+  }
+
+  function renderWildlife() {
+    const stats=Animals.getStatistics();
+    const rows=Animals.getSpecies().map(type=>{
+      const info=Animals.getSpeciesInfo(type);
+      return "<div class='wildlifeRow'><strong>"+info.name+"</strong><span>"+(stats[type]||0)+" vivant(s)</span></div>";
+    }).join("");
+    const raid=Raiders.getStatistics();
+    wildlifeList.innerHTML=rows+"<div class='wildlifeThreat'><strong>Raids</strong><span>"+raid.raids+" raid(s) · "+raid.alive+" pillard(s) présent(s)</span></div>";
+  }
+
+  function openStoragePanel() {
+    closeRosterPanels();
+    ColonyUI.researchOpen = false;
+    researchPanel.classList.remove("visible");
+    ColonyUI.storageOpen = true;
+    ColonyUI.workOpen = false;
+    ColonyUI.craftingOpen = false;
+    ColonyUI.constructionOpen = false;
+    ColonyUI.commandMode = null;
+    hidePanel();
+    workPanel.classList.remove("visible");
+    craftingPanel.classList.remove("visible");
+    constructionPanel.classList.remove("visible");
+    storagePanel.classList.add("visible");
+    renderStorageZones();
+  }
+
+  function closeStoragePanel() {
+    ColonyUI.storageOpen = false;
+    storagePanel.classList.remove("visible");
+    refreshPanel();
+  }
+
+  function renderStorageZones() {
+    storageZones.replaceChildren();
+    ColonyStorage.getAll().forEach(zone => {
+      const row=document.createElement("div");
+      row.className="storageZoneRow";
+      const label=document.createElement("span");
+      label.textContent=zone.name+" · "+zone.width+"×"+zone.height+" ("+zone.x+","+zone.y+")";
+      const remove=document.createElement("button");
+      remove.textContent="Supprimer";
+      remove.addEventListener("click",()=>{ColonyStorage.removeZone(zone.id);renderStorageZones();});
+      row.append(label,remove);
+      storageZones.appendChild(row);
+    });
+  }
+
+  function openConstructionPanel() {
+    closeRosterPanels();
+    ColonyUI.researchOpen = false;
+    researchPanel.classList.remove("visible");
+    ColonyUI.constructionOpen = true;
+    ColonyUI.storageOpen = false;
+    storagePanel.classList.remove("visible");
+    ColonyUI.workOpen = false;
+    ColonyUI.craftingOpen = false;
+    ColonyUI.commandMode = null;
+    hidePanel();
+    workPanel.classList.remove("visible");
+    craftingPanel.classList.remove("visible");
+    constructionPanel.classList.add("visible");
+    renderBuildingChoices();
+  }
+
+  function closeConstructionPanel() {
+    ColonyUI.constructionOpen = false;
+    constructionPanel.classList.remove("visible");
+    refreshPanel();
+  }
+
+  function renderBuildingChoices() {
+    buildingChoices.replaceChildren();
+    Construction.getDefinitions().forEach(definition => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "buildingChoice";
+      button.innerHTML = "<strong>" + definition.name + "</strong><small>" +
+        Object.entries(definition.cost).map(([key,value]) => key + " × " + value).join(" · ") +
+        "</small>";
+      button.addEventListener("click", () => {
+        ColonyUI.buildType = definition.id;
+        ColonyUI.commandMode = "placeBlueprint";
+        ColonyUI.constructionOpen = false;
+        constructionPanel.classList.remove("visible");
+        constructionMessage.textContent = "Clique sur une case libre pour placer le plan de " + definition.name + ".";
+      });
+      buildingChoices.appendChild(button);
+    });
+  }
+
+  function renderWorkPriorities() {
+    if (!workPriorityTable || !window.Work) return;
+    const colonists = Colonists.getAll();
+    const tasks = Work.getTasks();
+    const table = document.createElement("table");
+    table.className = "work-table";
+    const head = document.createElement("thead");
+    const header = document.createElement("tr");
+    const nameHead = document.createElement("th");
+    nameHead.textContent = "Colon";
+    header.appendChild(nameHead);
+    tasks.forEach(task => {
+      const th = document.createElement("th");
+      th.textContent = task.label;
+      header.appendChild(th);
+    });
+    head.appendChild(header);
+    table.appendChild(head);
+    const body = document.createElement("tbody");
+    colonists.forEach(colonist => {
+      const row = document.createElement("tr");
+      const name = document.createElement("td");
+      name.textContent = colonist.name;
+      row.appendChild(name);
+      const priorities = Work.getPriorities(colonist.id);
+      tasks.forEach(task => {
+        const cell = document.createElement("td");
+        const select = document.createElement("select");
+        select.setAttribute("aria-label", task.label + " — " + colonist.name);
+        [0,1,2,3,4].forEach(value => {
+          const option = document.createElement("option");
+          option.value = String(value);
+          option.textContent = value === 0 ? "—" : String(value);
+          select.appendChild(option);
+        });
+        select.value = String(priorities[task.id] ?? 0);
+        select.disabled = Boolean(task.skill && !(Number((colonist.skills || {})[task.skill]) > 0));
+        select.addEventListener("change", () => {
+          Work.setPriority(colonist.id, task.id, Number(select.value));
+        });
+        cell.appendChild(select);
+        row.appendChild(cell);
+      });
+      body.appendChild(row);
+    });
+    table.appendChild(body);
+    workPriorityTable.replaceChildren(table);
+  }
+
+  function closeResearchPanel() {
+    ColonyUI.researchOpen = false;
+    researchPanel.classList.remove("visible");
+    refreshPanel();
+  }
+
+  function openWorkPanel() {
+    closeRosterPanels();
+    ColonyUI.researchOpen = false;
+    researchPanel.classList.remove("visible");
+    ColonyUI.constructionOpen = false;
+    ColonyUI.storageOpen = false;
+    constructionPanel.classList.remove("visible");
+    storagePanel.classList.remove("visible");
+    ColonyUI.workOpen = true;
+    ColonyUI.craftingOpen = false;
+    ColonyUI.commandMode = null;
+    craftingPanel.classList.remove("visible");
+    hidePanel();
+    workPanel.classList.add("visible");
+    renderWorkPriorities();
+    workMessage.textContent = "Les désignations sont des tâches collectives. Les colons libres les prennent selon leurs priorités.";
+  }
+
+  function closeWorkPanel() {
+    ColonyUI.workOpen = false;
+    workPanel.classList.remove("visible");
+    refreshPanel();
   }
 
   function resourceLabel(resource) {
@@ -476,6 +852,15 @@ window.addEventListener("load", function() {
   };
 
   function openCraftingPanel() {
+    closeRosterPanels();
+    ColonyUI.researchOpen = false;
+    researchPanel.classList.remove("visible");
+    ColonyUI.constructionOpen = false;
+    ColonyUI.storageOpen = false;
+    constructionPanel.classList.remove("visible");
+    storagePanel.classList.remove("visible");
+    ColonyUI.workOpen = false;
+    workPanel.classList.remove("visible");
     ColonyUI.craftingOpen = true;
     ColonyUI.commandMode = null;
     hidePanel();
@@ -688,11 +1073,18 @@ window.addEventListener("load", function() {
     });
   }
 
+  window.addEventListener("raidevent", function(event) {
+    showMessage("⚠️ RAID : " + event.detail.count + " pillard(s) arrivent près de la colonie !");
+    if(ColonyUI.wildlifeOpen)renderWildlife();
+    if(ColonyUI.researchOpen)renderResearch();
+  });
+
   window.addEventListener("colonistselected", function() {
     ColonyUI.panelDismissed = false;
     refreshPanel();
     refreshCraftingColonist();
     if (ColonyUI.craftingOpen) renderOrders();
+    if (ColonyUI.workOpen) renderWorkPriorities();
   });
 
   window.addEventListener("colonistdeselected", function() {
@@ -718,6 +1110,44 @@ window.addEventListener("load", function() {
 
   document.getElementById("closeCraftingPanel")
     .addEventListener("click", closeCraftingPanel);
+
+  document.getElementById("closeWorkPanel")
+    .addEventListener("click", closeWorkPanel);
+  document.getElementById("closeResearchPanel")
+    .addEventListener("click", closeResearchPanel);
+  document.getElementById("closeConstructionPanel")
+    .addEventListener("click", closeConstructionPanel);
+  document.getElementById("closeStoragePanel")
+    .addEventListener("click", closeStoragePanel);
+  document.getElementById("closeColonistsRoster").addEventListener("click",()=>{closeRosterPanels();ColonyUI.panelDismissed=false;refreshPanel();});
+  document.getElementById("closeWildlifePanel").addEventListener("click",()=>{closeRosterPanels();ColonyUI.panelDismissed=false;refreshPanel();});
+  document.getElementById("closeResearchPanel").addEventListener("click",()=>{closeRosterPanels();ColonyUI.panelDismissed=false;refreshPanel();});
+  document.querySelectorAll("[data-storage-type]").forEach(button=>button.addEventListener("click",()=>{
+    ColonyUI.storageType=button.dataset.storageType;
+    ColonyUI.storageOpen=false;
+    storagePanel.classList.remove("visible");
+    ColonyUI.commandMode="placeStorageZone";
+    storageMessage.textContent="Clique sur la carte pour placer une zone 4 × 4 de "+button.textContent.trim()+". Rouvre Stockage pour annuler.";
+  }));
+
+  document.getElementById("designateTrees").addEventListener("click", function() {
+    ColonyUI.commandMode = "designateTrees";
+    ColonyUI.workOpen = false;
+    workPanel.classList.remove("visible");
+    workMessage.textContent = "Clique sur chaque arbre à désigner. Rouvre Travail pour terminer.";
+  });
+  document.getElementById("designateAnimals").addEventListener("click", function() {
+    ColonyUI.commandMode = "designateHunt";
+    ColonyUI.workOpen = false;
+    workPanel.classList.remove("visible");
+    workMessage.textContent = "Clique sur les animaux à désigner pour la chasse.";
+  });
+  document.getElementById("designateRocks").addEventListener("click", function() {
+    ColonyUI.commandMode = "designateRocks";
+    ColonyUI.workOpen = false;
+    workPanel.classList.remove("visible");
+    workMessage.textContent = "Clique sur chaque rocher ou minerai à désigner. Rouvre Travail pour terminer.";
+  });
 
   document.getElementById("pauseButton")
     .addEventListener("click", function() {
@@ -766,6 +1196,30 @@ window.addEventListener("load", function() {
         return;
       }
 
+      if (command === "hunt") {
+        ColonyUI.commandMode = "hunt";
+        ColonyUI.panelDismissed = true;
+        hidePanel();
+        message.textContent = "Choisis un animal à chasser sur la carte.";
+        return;
+      }
+
+      if (command === "attack") {
+        ColonyUI.commandMode = "attack";
+        ColonyUI.panelDismissed = true;
+        hidePanel();
+        message.textContent = "Choisis un pillard à attaquer sur la carte.";
+        return;
+      }
+
+      if (command === "haul") {
+        ColonyUI.commandMode = "haul";
+        ColonyUI.panelDismissed = true;
+        hidePanel();
+        message.textContent = "Choisis une pile de ressources au sol à transporter vers la colonie.";
+        return;
+      }
+
       if (command === "mine") {
         ColonyUI.commandMode = "mine";
         ColonyUI.panelDismissed = true;
@@ -778,14 +1232,14 @@ window.addEventListener("load", function() {
         openCraftingPanel();
         return;
       }
+      if (command === "build") {
+        openConstructionPanel();
+        return;
+      }
 
       ColonyUI.commandMode = null;
 
-      const messages = {
-        hunt: "La chasse n'est pas encore disponible.",
-        build: "La construction sera ajoutée prochainement.",
-        haul: "Le transport sera ajouté prochainement."
-      };
+      const messages = {};
 
       message.textContent = messages[command] || "Ordre indisponible.";
     });
@@ -799,7 +1253,30 @@ window.addEventListener("load", function() {
         openCraftingPanel();
         return;
       }
-
+      if (menu === "work") {
+        openWorkPanel();
+        return;
+      }
+      if (menu === "research") {
+        openResearchPanel();
+        return;
+      }
+      if (menu === "construction") {
+        openConstructionPanel();
+        return;
+      }
+      if (menu === "storage") {
+        openStoragePanel();
+        return;
+      }
+      if (menu === "colonists") {
+        openColonistsPanel();
+        return;
+      }
+      if (menu === "animals") {
+        openWildlifePanel();
+        return;
+      }
       message.textContent = "Menu " + menu + " : en développement.";
     });
   });
@@ -809,10 +1286,12 @@ window.addEventListener("load", function() {
   window.setInterval(refreshPanel, 300);
 
   window.setInterval(function() {
+    if (ColonyUI.researchOpen) renderResearch();
     if (ColonyUI.craftingOpen) {
       renderOrders();
       refreshCraftingColonist();
     }
+    if (ColonyUI.researchOpen) renderResearch();
   }, 1000);
 
   refreshPanel();

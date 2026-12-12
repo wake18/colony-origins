@@ -7,6 +7,7 @@ window.Resources = (() => {
   const inventory = {
     wood: 0,
     stone: 0,
+    ironOre: 0,
     plantFiber: 0,
     rawMeat: 0,
     cookedMeat: 0,
@@ -35,6 +36,7 @@ window.Resources = (() => {
       icon: "🪨",
       category: "construction"
     },
+    ironOre: { name: "Minerai de fer", icon: "⛏️", category: "material" },
     plantFiber: {
       name: "Fibres végétales",
       icon: "🌿",

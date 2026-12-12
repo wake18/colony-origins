@@ -362,7 +362,19 @@ window.World = (() => {
     return true;
   }
 
+  function getState() {
+    return JSON.parse(JSON.stringify({ map, trees, rocks, caves, ponds }));
+  }
+
+  function restore(state) {
+    if (!state || !Array.isArray(state.map) || state.map.length !== SIZE) return false;
+    map=state.map; trees=Array.isArray(state.trees)?state.trees.map(item=>({...item,reserved:false})):[];
+    rocks=Array.isArray(state.rocks)?state.rocks.map(item=>({...item,reserved:false})):[]; caves=Array.isArray(state.caves)?state.caves:[];
+    ponds=Array.isArray(state.ponds)?state.ponds:[]; return true;
+  }
+
   return {
+    getState, restore,
     SIZE,
     generate,
     getTile,

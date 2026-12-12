@@ -396,6 +396,12 @@ window.Food = (() => {
     return result;
   }
 
+  function getState() { return { lots: JSON.parse(JSON.stringify(lots)), nextId, processedAnimals: processedAnimals.slice(), ambientTemperature }; }
+  function restore(state) {
+    if(!state||!Array.isArray(state.lots))return false;
+    lots=state.lots;nextId=Number(state.nextId)||1;processedAnimals=Array.isArray(state.processedAnimals)?state.processedAnimals:[];ambientTemperature=Number(state.ambientTemperature)||20;return true;
+  }
+
   // Réinitialiser le système alimentaire
   function reset() {
 
@@ -424,6 +430,8 @@ window.Food = (() => {
     getTemperature,
 
     getLots,
+    getState,
+    restore,
     getAvailable,
     getStatistics,
 

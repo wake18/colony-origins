@@ -278,15 +278,24 @@ window.Jobs = (() => {
     }
 
     if (
-      (job.type === "harvesting" || job.type === "mining") &&
+      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting" || job.type === "attack" || job.type === "hauling") &&
       job.target
     ) {
       job.target.reserved = false;
     }
+    if (job.type === "building" && window.Construction) Construction.setBlueprintReserved(job.blueprintId,false);
+    if (job.type === "research" && window.Research) Research.release(previousColonistId);
 
     const colonist = getColonists().find(c =>
       c.id === previousColonistId
     );
+
+    if (job.type === "hauling" && job.haulAmount > 0 && window.GroundItems) {
+      const dropX = colonist ? Math.floor(colonist.x) : 100;
+      const dropY = colonist ? Math.floor(colonist.y) : 100;
+      GroundItems.add(job.haulType, job.haulAmount, dropX, dropY);
+      job.haulAmount = 0;
+    }
 
     if (colonist && Array.isArray(colonist.orderQueue)) {
       colonist.orderQueue = colonist.orderQueue.filter(item => item !== job);
@@ -300,7 +309,13 @@ window.Jobs = (() => {
       colonist.workProgress = 0;
     }
 
-    job.status = "cancelled";
+    const designationStillValid = job.designated && (
+      (job.type === "harvesting" && job.target && job.target.alive && job.target.wood > 0) ||
+      (job.type === "mining" && job.target && job.target.alive && (job.target.stone > 0 || job.target.ironOre > 0)) ||
+      (job.type === "hunting" && job.target && job.target.alive) ||
+      (job.type === "building" && window.Construction && Construction.getBlueprintById(job.blueprintId))
+    );
+    job.status = designationStillValid ? "available" : "cancelled";
     job.assignedTo = null;
 
     return true;
@@ -310,17 +325,100 @@ window.Jobs = (() => {
   // ATTRIBUER UN ORDRE MANUEL
   // --------------------------------------------------
 
+  function enqueueManualJob(colonist, job) {
+    if (!colonist || !job) return false;
+    // Un ordre forcé interrompt une tâche automatique, mais s'ajoute derrière les ordres forcés déjà donnés.
+    if (colonist.job && colonist.job.manual === false) releaseJob(colonist.job);
+    if (!Array.isArray(colonist.orderQueue)) colonist.orderQueue = [];
+    job.status = "queued";
+    job.assignedTo = colonist.id;
+    colonist.orderQueue.push(job);
+    return true;
+  }
+
   function assignManualJob(colonistId, job, target) {
     if (!enabled || !window.Colonists) return false;
     const colonist = Colonists.getById(colonistId);
     if (!colonist || colonist.health <= 0 || !job || !target) return false;
     if (findWorkPath(colonist, target) === null) return false;
+    return enqueueManualJob(colonist,job);
+  }
 
-    if (!Array.isArray(colonist.orderQueue)) colonist.orderQueue = [];
-    job.status = "queued";
-    job.assignedTo = colonistId;
-    colonist.orderQueue.push(job);
+  function designate(type, targetId) {
+    if (!window.World || !window.Work) return false;
+    const source = type === "harvesting" ? World.getTrees() : type === "mining" ? World.getRocks() : [];
+    const target = source.find(item => item.id === targetId && item.alive && !item.reserved);
+    if (!target) return false;
+    const taskId = type === "harvesting" ? "plants" : "mining";
+    if (!Colonists.getAll().some(c => Work.canDo(c, taskId))) return false;
+    const reachable = Colonists.getAll().some(c => c.health > 0 && findWorkPath(c, target) !== null);
+    if (!reachable) return false;
+    const job = createJob({ type, target, skill: taskId, priority: 2, manual: false, designated: true });
+    target.reserved = true;
+    job.status = "available";
+    job.assignedTo = null;
     return true;
+  }
+
+  function dispatchDesignatedJobs() {
+    if (!window.Work) return;
+    const pending = jobs.filter(j => j.designated && j.status === "available").sort((a,b)=>a.createdAt-b.createdAt);
+    for (const job of pending) {
+      const taskId = job.type === "harvesting" ? "plants" : job.type === "mining" ? "mining" : job.type === "building" ? "construction" : job.type === "hunting" ? "hunting" : null;
+      if (!taskId) continue;
+      const colonist = Work.chooseColonist(taskId, job.target);
+      if (!colonist) continue;
+      const path = findWorkPath(colonist, job.target);
+      if (path === null) {
+        job.status = "cancelled";
+        if (job.target) job.target.reserved = false;
+        if (job.type === "building" && window.Construction) Construction.setBlueprintReserved(job.blueprintId,false);
+        continue;
+      }
+      job.status="working"; job.assignedTo=colonist.id;
+      Colonists.setPath(colonist.id,path);
+      Colonists.assignJob(colonist.id,job);
+    }
+
+    dispatchMedicalJobs();
+    dispatchFarmingJobs();
+    dispatchResearchJobs();
+
+    // Les commandes d'atelier en attente sont prises automatiquement selon la priorité Artisanat/Cuisine.
+    if (window.Crafting && window.Construction) {
+      for (const order of Crafting.getOrders().filter(item => item.status === "waiting")) {
+        const recipe = Crafting.getRecipe(order.recipeId);
+        if (!recipe || !Crafting.canCraft(recipe.id)) continue;
+        const workstation = Construction.getAll().find(building => building.built && building.workstation === recipe.workstation);
+        if (!workstation) continue;
+        const taskId = recipe.skill === "cooking" ? "cooking" : "crafting";
+        const colonist = Work.chooseColonist(taskId,workstation);
+        if (colonist && orderCrafting(colonist.id,order.id)) {
+          const assigned = jobs.find(job => job.type === "crafting" && job.orderId === order.id);
+          if (assigned) assigned.manual = false;
+        }
+      }
+    }
+
+    // Le transport des ressources au sol est distribué selon la priorité Transport.
+    if (window.GroundItems && window.Resources) {
+      const looseItems = GroundItems.getAll()
+        .filter(item => !item.reserved && Resources.exists(item.type))
+        .sort((a,b) => Math.hypot(a.x-100,a.y-100)-Math.hypot(b.x-100,b.y-100));
+      for (const item of looseItems) {
+        const colonist = Work.chooseColonist("hauling",item);
+        if (!colonist) break;
+        if (!getHaulDestination(colonist,item.type)) continue;
+        const path = findWorkPath(colonist,item);
+        if (path === null) continue;
+        const job = createJob({type:"hauling",target:item,skill:null,priority:2,manual:false,haulStage:"pickup"});
+        item.reserved = true;
+        job.status = "working";
+        job.assignedTo = colonist.id;
+        Colonists.setPath(colonist.id,path);
+        Colonists.assignJob(colonist.id,job);
+      }
+    }
   }
 
   function orderMove(colonistId, x, y) {
@@ -328,11 +426,7 @@ window.Jobs = (() => {
     const colonist = Colonists.getById(colonistId);
     if (!colonist || colonist.health <= 0 || !World.isWalkable(Math.floor(x), Math.floor(y))) return false;
     const job = createJob({ type: "move", target: { x: Math.floor(x), y: Math.floor(y) }, priority: 4, manual: true });
-    if (!Array.isArray(colonist.orderQueue)) colonist.orderQueue = [];
-    colonist.orderQueue.push(job);
-    job.status = "queued";
-    job.assignedTo = colonistId;
-    return true;
+    return enqueueManualJob(colonist,job);
   }
 
   function startNextJob(colonist) {
@@ -349,7 +443,8 @@ window.Jobs = (() => {
       if (path === null) {
         job.status = "cancelled";
         job.assignedTo = null;
-        if (job.target && (job.type === "harvesting" || job.type === "mining")) job.target.reserved = false;
+        if (job.target && ["harvesting","mining","hunting","attack","hauling"].includes(job.type)) job.target.reserved = false;
+        if (job.type === "building" && window.Construction) Construction.setBlueprintReserved(job.blueprintId,false);
         continue;
       }
       job.status = "working";
@@ -431,6 +526,284 @@ window.Jobs = (() => {
     rock.reserved = false;
     jobs = jobs.filter(item => item !== job);
     return false;
+  }
+
+  function designateHunt(animalId) {
+    if (!window.Animals || !window.Work) return false;
+    const animal=Animals.getById(animalId);
+    if(!animal||!animal.alive||animal.reserved)return false;
+    if(!Colonists.getAll().some(c=>Work.canDo(c,"hunting")&&findWorkPath(c,animal)!==null))return false;
+    const job=createJob({type:"hunting",target:animal,skill:"hunting",priority:2,manual:false,designated:true});
+    animal.reserved=true; job.status="available"; job.assignedTo=null; return true;
+  }
+
+  function orderAttack(colonistId, raiderId) {
+    if (!window.Raiders || !window.Colonists) return false;
+    const colonist=Colonists.getById(colonistId), target=Raiders.getById(raiderId);
+    if(!colonist||colonist.health<=0||!target||!target.alive)return false;
+    if(findWorkPath(colonist,target)===null)return false;
+    const job=createJob({type:"attack",target,skill:"hunting",priority:4,manual:true});
+    target.reserved=true;
+    if(assignManualJob(colonistId,job,target))return true;
+    target.reserved=false;jobs=jobs.filter(item=>item!==job);return false;
+  }
+
+  function updateAttack(job,colonist,dt,speed) {
+    const target=job.target;
+    if(!target||!target.alive){completeJob(job);return;}
+    const distance=Math.hypot(colonist.x-target.x,colonist.y-target.y);
+    if(distance>1.45){
+      if(job.chaseTimer===undefined||job.chaseTimer<=0){
+        const path=findWorkPath(colonist,target);
+        if(path===null){releaseJob(job);return;}
+        Colonists.setPath(colonist.id,path);Colonists.assignJob(colonist.id,job);job.chaseTimer=0.8;
+      }else job.chaseTimer-=dt*speed;
+      return;
+    }
+    job.progress+=dt*speed*(1+getSkill(colonist,"hunting")*0.2);
+    if(job.progress>=1.4){
+      job.progress=0;
+      Raiders.damage(target.id,8+getSkill(colonist,"hunting")*1.8);
+      if(!target.alive)completeJob(job);
+    }
+  }
+
+  function orderHunt(colonistId, animalId) {
+    if (!window.Animals || !window.Colonists) return false;
+    const colonist = Colonists.getById(colonistId);
+    const animal = Animals.getById(animalId);
+    if (!colonist || colonist.health <= 0 || !animal || !animal.alive || animal.reserved) return false;
+    if (getSkill(colonist, "hunting") <= 0) return false;
+    if (findWorkPath(colonist, animal) === null) return false;
+    const job = createJob({ type:"hunting", target:animal, skill:"hunting", priority:4, manual:true });
+    animal.reserved = true;
+    if (assignManualJob(colonistId, job, animal)) return true;
+    animal.reserved = false;
+    jobs = jobs.filter(item=>item!==job);
+    return false;
+  }
+
+  function updateHunting(job, colonist, dt, speed) {
+    const animal = job.target;
+    if (!animal || !animal.alive) {
+      if (animal && window.Food) Food.butcher(animal.id);
+      completeJob(job);
+      return;
+    }
+    const distance = Math.hypot(colonist.x-animal.x, colonist.y-animal.y);
+    if (distance > 1.65) {
+      if (job.chaseTimer === undefined || job.chaseTimer <= 0) {
+        const path = findWorkPath(colonist, animal);
+        if (path === null) { releaseJob(job); return; }
+        Colonists.setPath(colonist.id,path);
+        Colonists.assignJob(colonist.id,job);
+        job.chaseTimer = 0.8;
+      } else {
+        job.chaseTimer -= dt * speed;
+      }
+      return;
+    }
+    job.progress += dt * speed * Math.max(1,getSkill(colonist,"hunting"));
+    if (job.progress >= 1.5) {
+      job.progress = 0;
+      const damage = 8 + getSkill(colonist,"hunting") * 2;
+      Animals.damage(animal.id,damage);
+      if (animal.alive && animal.aggression > 0) {
+        Colonists.takeDamage(colonist.id,Math.min(5,animal.aggression*0.7),"torso");
+      }
+      if (!animal.alive && window.Food) {
+        Food.butcher(animal.id);
+        completeJob(job);
+      }
+    }
+  }
+
+  function dispatchFarmingJobs() {
+    if(!window.Farming||!window.Work)return;
+    for(const plot of Farming.getMaturePlots()){
+      if(jobs.some(job=>job.type==="farming"&&job.target&&job.target.id===plot.id&&(job.status==="working"||job.status==="queued")))continue;
+      const farmer=Work.chooseColonist("farming",plot);
+      if(!farmer)continue;
+      const path=findWorkPath(farmer,plot);
+      if(path===null)continue;
+      const job=createJob({type:"farming",target:plot,skill:"farming",priority:2,manual:false});
+      job.status="working";job.assignedTo=farmer.id;
+      Colonists.setPath(farmer.id,path);Colonists.assignJob(farmer.id,job);
+    }
+  }
+
+  function updateFarming(job,farmer,dt,speed) {
+    if(!window.Farming||!Farming.isMature(job.target.id)){completeJob(job);return;}
+    if(!isNearTarget(farmer,job.target))return;
+    job.progress+=dt*speed*Math.max(1,getSkill(farmer,"farming"));
+    if(job.progress<2)return;
+    const harvested=Farming.harvest(job.target.id);
+    if(harvested)completeJob(job);else releaseJob(job);
+  }
+
+  function dispatchResearchJobs() {
+    if(!window.Research||!window.Construction||!window.Work)return;
+    const project=Research.getCurrentProject();
+    if(!project||Research.getAssignedTo()!==null)return;
+    if(jobs.some(job=>job.type==="research"&&(job.status==="working"||job.status==="queued")))return;
+    const bench=Construction.getAll().find(building=>building.built&&building.workstation==="research");
+    if(!bench)return;
+    const researcher=Work.chooseColonist("research",bench);
+    if(!researcher)return;
+    const path=findWorkPath(researcher,bench);
+    if(path===null)return;
+    if(!Research.claim(researcher.id))return;
+    const job=createJob({type:"research",target:bench,skill:"research",priority:2,manual:false});
+    job.status="working";job.assignedTo=researcher.id;
+    Colonists.setPath(researcher.id,path);Colonists.assignJob(researcher.id,job);
+  }
+
+  function updateResearch(job,researcher,dt,speed) {
+    if(!window.Research||!window.Construction||!Research.getCurrentProject()){completeJob(job);return;}
+    const bench=Construction.getById(job.target.id);
+    if(!bench||bench.workstation!=="research"){releaseJob(job);return;}
+    if(!isNearTarget(researcher,job.target))return;
+    const amount=dt*speed*Math.max(1,getSkill(researcher,"research"));
+    if(Research.work(researcher.id,amount))completeJob(job);
+  }
+
+  function updateMedical(job,doctor,dt,speed) {
+    const patient=job.target;
+    if(!patient||patient.health>=100&&(!patient.injuries||patient.injuries.length===0)){completeJob(job);return;}
+    if(!isNearTarget(doctor,patient))return;
+    const skill=Math.max(1,getSkill(doctor,"medicine"));
+    const medicalModifier=window.Research?Research.getModifier("medicalEfficiency"):1;
+    job.progress+=dt*speed*skill*medicalModifier;
+    if(job.progress<4)return;
+    job.progress=0;
+    const hasMedicine=window.Resources&&Resources.get("medicine")>0;
+    if(hasMedicine)Resources.remove("medicine",1);
+    Colonists.heal(patient.id,Math.round((hasMedicine?22:7)*medicalModifier));
+    if(patient.health>=95&&(!patient.injuries||patient.injuries.length===0))completeJob(job);
+  }
+
+  function dispatchMedicalJobs() {
+    if(!window.Work||!window.Colonists)return;
+    for(const patient of getColonists()){
+      if(patient.health>=95&&(!patient.injuries||patient.injuries.length===0))continue;
+      if(jobs.some(job=>job.type==="medical"&&job.target&&job.target.id===patient.id&&(job.status==="working"||job.status==="queued")))continue;
+      const doctor=Work.chooseColonist("medical",patient,[patient.id]);
+      if(!doctor)continue;
+      const path=findWorkPath(doctor,patient);
+      if(path===null)continue;
+      const job=createJob({type:"medical",target:patient,skill:"medicine",priority:1,manual:false});
+      job.status="working";job.assignedTo=doctor.id;
+      Colonists.setPath(doctor.id,path);Colonists.assignJob(doctor.id,job);
+    }
+  }
+
+  function getHaulDestination(colonist, resourceType) {
+    if (!window.ColonyStorage || !window.Resources || !window.World) return {x:100,y:100};
+    const definition = Resources.getDefinition(resourceType);
+    const category = definition && definition.category === "food" ? "food"
+      : definition && definition.category === "medical" ? "medicine"
+      : resourceType === "weapon" ? "weapons"
+      : definition && (definition.category === "construction" || definition.category === "material") ? "materials"
+      : "materials";
+    const zones = ColonyStorage.getAll().filter(zone => zone.enabled && zone.allowed && zone.allowed[category]);
+    let best = null, bestDistance = Infinity;
+    for (const zone of zones) {
+      for (let y=zone.y;y<zone.y+zone.height;y++) for(let x=zone.x;x<zone.x+zone.width;x++) {
+        if (!World.isWalkable(x,y)) continue;
+        const distance = Math.hypot(colonist.x-(x+0.5),colonist.y-(y+0.5));
+        if(distance<bestDistance){bestDistance=distance;best={x,y};}
+      }
+    }
+    return best;
+  }
+
+  function orderHaul(colonistId, itemId) {
+    if (!window.GroundItems || !window.Resources || !window.Colonists) return false;
+    const colonist = Colonists.getById(colonistId);
+    const item = GroundItems.getAll().find(entry => entry.id === itemId);
+    if (!colonist || colonist.health <= 0 || !item || item.reserved || !Resources.exists(item.type) || !getHaulDestination(colonist,item.type)) return false;
+    if (findWorkPath(colonist, item) === null) return false;
+    const job = createJob({ type:"hauling", target:item, skill:null, priority:4, manual:true, haulStage:"pickup" });
+    item.reserved = true;
+    if (assignManualJob(colonistId,job,item)) return true;
+    item.reserved = false;
+    jobs = jobs.filter(entry=>entry!==job);
+    return false;
+  }
+
+  function updateHauling(job, colonist, dt, speed) {
+    if (!window.Resources || !window.GroundItems) { releaseJob(job); return; }
+    if (job.haulStage === "pickup") {
+      const item = GroundItems.getAll().find(entry => entry.id === job.target.id);
+      if (!item) { releaseJob(job); return; }
+      if (!isNearTarget(colonist,item)) return;
+      job.haulType = item.type;
+      job.haulAmount = item.amount;
+      const taken = GroundItems.take(item.id,item.amount);
+      if (taken <= 0) { releaseJob(job); return; }
+      job.haulAmount = taken;
+      job.haulStage = "deliver";
+      const destination = getHaulDestination(colonist,job.haulType);
+      if (!destination) { GroundItems.add(job.haulType,job.haulAmount,Math.floor(colonist.x),Math.floor(colonist.y)); job.haulAmount=0; releaseJob(job); return; }
+      job.target = { x:destination.x, y:destination.y };
+      const path = findPath(colonist.x,colonist.y,destination.x,destination.y);
+      if (path === null) { GroundItems.add(job.haulType,job.haulAmount,Math.floor(colonist.x),Math.floor(colonist.y)); job.haulAmount=0; releaseJob(job); return; }
+      Colonists.setPath(colonist.id,path);
+      Colonists.assignJob(colonist.id,job);
+      return;
+    }
+    if (job.haulStage === "deliver" && (!colonist.path || colonist.path.length===0)) {
+      const foodTypes = window.Food && Food.definitions && Food.definitions[job.haulType];
+      const delivered = foodTypes
+        ? Boolean(Food.add(job.haulType,job.haulAmount))
+        : Resources.add(job.haulType,job.haulAmount);
+      if (delivered) {
+        job.haulAmount=0;
+        completeJob(job);
+      } else {
+        GroundItems.add(job.haulType,job.haulAmount,Math.floor(colonist.x),Math.floor(colonist.y));
+        job.haulAmount=0;
+        completeJob(job);
+      }
+    }
+  }
+
+  function orderBuild(colonistId, blueprintId) {
+    if (!window.Construction || !window.Colonists) return false;
+    const colonist = Colonists.getById(colonistId);
+    const blueprint = Construction.getBlueprintById(blueprintId);
+    if (!colonist || colonist.health <= 0 || !blueprint || blueprint.reserved || getSkill(colonist,"construction") <= 0) return false;
+    if (findWorkPath(colonist,blueprint) === null) return false;
+    Construction.setBlueprintReserved(blueprintId,true);
+    const job = createJob({type:"building",target:blueprint,blueprintId,skill:"construction",priority:4,manual:true});
+    if (assignManualJob(colonistId,job,blueprint)) return true;
+    Construction.removeBlueprint(blueprintId);
+    jobs=jobs.filter(item=>item!==job);
+    return false;
+  }
+
+  function designateBuild(blueprintId) {
+    if (!window.Construction || !window.Work) return false;
+    const blueprint=Construction.getBlueprintById(blueprintId);
+    if(!blueprint || blueprint.reserved || !Colonists.getAll().some(c=>Work.canDo(c,"construction")))return false;
+    Construction.setBlueprintReserved(blueprintId,true);
+    const job=createJob({type:"building",target:blueprint,blueprintId,skill:"construction",priority:2,manual:false,designated:true});
+    job.status="available"; job.assignedTo=null;
+    return true;
+  }
+
+  function updateBuilding(job,colonist,dt,speed) {
+    const blueprint=Construction.getBlueprintById(job.blueprintId);
+    if(!blueprint){completeJob(job);return;}
+    if(!isNearTarget(colonist,blueprint))return;
+    if(!Resources.canAfford(blueprint.cost))return;
+    const constructionModifier = window.Research ? Research.getModifier("constructionSpeed") : 1;
+    job.progress += dt*speed*Math.max(1,getSkill(colonist,"construction"))*constructionModifier;
+    if(job.progress >= (blueprint.workRequired||4)) {
+      const building=Construction.completeBlueprint(job.blueprintId);
+      if(building) completeJob(job);
+      else releaseJob(job);
+    }
   }
 
   // --------------------------------------------------
@@ -520,11 +893,12 @@ window.Jobs = (() => {
     }
 
     if (
-      job.type === "harvesting" &&
+      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting" || job.type === "attack" || job.type === "hauling") &&
       job.target
     ) {
       job.target.reserved = false;
     }
+    if (job.type === "research" && window.Research) Research.release(job.assignedTo);
 
     job.status = "completed";
     job.assignedTo = null;
@@ -600,12 +974,14 @@ window.Jobs = (() => {
     if (job.progress < 3.5) return;
     job.progress = 0;
     if (rock.kind === "iron" && rock.ironOre > 0) {
-      const amount = Math.min(3, rock.ironOre);
-      if (window.GroundItems) GroundItems.add("iron_ore", amount, rock.x, rock.y);
+      const yieldModifier = window.Research ? Research.getModifier("miningYield") : 1;
+      const amount = Math.min(rock.ironOre, Math.max(1, Math.floor(3 * yieldModifier)));
+      if (window.GroundItems) GroundItems.add("ironOre", amount, rock.x, rock.y);
       else if (window.Resources) Resources.add("iron_ore", amount);
       rock.ironOre -= amount;
     } else {
-      const amount = Math.min(4, rock.stone);
+      const yieldModifier = window.Research ? Research.getModifier("miningYield") : 1;
+      const amount = Math.min(rock.stone, Math.max(1, Math.floor(4 * yieldModifier)));
       if (window.GroundItems) GroundItems.add("stone", amount, rock.x, rock.y);
       else if (window.Resources) Resources.add("stone", amount);
       rock.stone -= amount;
@@ -701,15 +1077,24 @@ window.Jobs = (() => {
     }
 
     if (
-      (job.type === "harvesting" || job.type === "mining") &&
+      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting" || job.type === "attack" || job.type === "hauling") &&
       job.target
     ) {
       job.target.reserved = false;
     }
+    if (job.type === "building" && window.Construction) Construction.setBlueprintReserved(job.blueprintId,false);
+    if (job.type === "research" && window.Research) Research.release(colonistId);
 
     const colonist = getColonists().find(c =>
       c.id === colonistId
     );
+
+    if (job.type === "hauling" && job.haulAmount > 0 && window.GroundItems) {
+      const dropX = colonist ? Math.floor(colonist.x) : 100;
+      const dropY = colonist ? Math.floor(colonist.y) : 100;
+      GroundItems.add(job.haulType, job.haulAmount, dropX, dropY);
+      job.haulAmount = 0;
+    }
 
     if (colonist && Array.isArray(colonist.orderQueue)) {
       colonist.orderQueue = colonist.orderQueue.filter(item => item !== job);
@@ -798,6 +1183,23 @@ window.Jobs = (() => {
         break;
       }
     }
+    // Le transport est un travail prioritaire : les ressources au sol rejoignent le stock central.
+    if (window.GroundItems && window.Resources) {
+      const looseItems = GroundItems.getAll()
+        .filter(item => !item.reserved && Resources.exists(item.type))
+        .sort((a,b) => Math.hypot(a.x-100,a.y-100)-Math.hypot(b.x-100,b.y-100));
+      for (const item of looseItems) {
+        const colonist = Work.chooseColonist("hauling", item);
+        if (!colonist) break;
+        const path = findWorkPath(colonist,item);
+        if (path === null) continue;
+        const job = createJob({type:"hauling",target:item,skill:null,priority:2,manual:false,haulStage:"pickup"});
+        item.reserved=true;
+        job.status="working"; job.assignedTo=colonist.id;
+        Colonists.setPath(colonist.id,path);
+        Colonists.assignJob(colonist.id,job);
+      }
+    }
   }
 
   // --------------------------------------------------
@@ -819,6 +1221,8 @@ window.Jobs = (() => {
     );
 
     const colonists = getColonists();
+
+    dispatchDesignatedJobs();
 
     // Les ordres manuels sont exécutés séquentiellement, dans l'ordre donné.
     for (const colonist of colonists) startNextJob(colonist);
@@ -861,6 +1265,34 @@ window.Jobs = (() => {
 
       if (job.type === "mining") {
         updateMining(job, colonist, delta, gameSpeed);
+      }
+
+      if (job.type === "hunting") {
+        updateHunting(job, colonist, delta, gameSpeed);
+      }
+
+      if (job.type === "attack") {
+        updateAttack(job, colonist, delta, gameSpeed);
+      }
+
+      if (job.type === "medical") {
+        updateMedical(job, colonist, delta, gameSpeed);
+      }
+
+      if (job.type === "research") {
+        updateResearch(job, colonist, delta, gameSpeed);
+      }
+
+      if (job.type === "farming") {
+        updateFarming(job, colonist, delta, gameSpeed);
+      }
+
+      if (job.type === "hauling") {
+        updateHauling(job, colonist, delta, gameSpeed);
+      }
+
+      if (job.type === "building") {
+        updateBuilding(job, colonist, delta, gameSpeed);
       }
 
       if (job.type === "crafting") {
@@ -957,6 +1389,59 @@ window.Jobs = (() => {
     for (const colonist of getColonists()) colonist.orderQueue = [];
   }
 
+  function describeManualOrder(colonistId,job) {
+    const data={colonistId,type:job.type};
+    if(job.type==="move"){data.x=job.target.x;data.y=job.target.y;}
+    else if(job.type==="harvesting"||job.type==="mining"||job.type==="hunting"||job.type==="attack"){data.targetId=job.target&&job.target.id;}
+    else if(job.type==="hauling"){
+      if(job.haulStage==="deliver"){data.type="hauling-carried";data.haulType=job.haulType;data.haulAmount=job.haulAmount;}
+      else data.targetId=job.target&&job.target.id;
+    }
+    else if(job.type==="building")data.blueprintId=job.blueprintId;
+    else if(job.type==="crafting")data.orderId=job.orderId;
+    return data;
+  }
+
+  function getState() {
+    const manualOrders=[];
+    for(const colonist of getColonists()){
+      if(colonist.job&&(colonist.job.manual||(colonist.job.type==="hauling"&&colonist.job.haulStage==="deliver")))manualOrders.push(describeManualOrder(colonist.id,colonist.job));
+      for(const queued of (colonist.orderQueue||[]))if(queued.manual)manualOrders.push(describeManualOrder(colonist.id,queued));
+    }
+    const designations=jobs.filter(job=>job.designated&&job.status!=="cancelled").map(job=>({
+      type:job.type,targetId:job.target&&job.target.id,blueprintId:job.blueprintId
+    }));
+    return {manualOrders,designations};
+  }
+
+  function restoreState(state) {
+    if(!state||!Array.isArray(state.manualOrders)||!Array.isArray(state.designations))return false;
+    jobs=[];nextJobId=1;
+    for(const colonist of getColonists()){colonist.job=null;colonist.path=[];colonist.orderQueue=[];if(colonist.health>0)colonist.state="idle";}
+    for(const order of state.manualOrders){
+      const colonist=Colonists.getById(order.colonistId);
+      if(!colonist||colonist.health<=0)continue;
+      if(order.type==="move")orderMove(colonist.id,order.x,order.y);
+      else if(order.type==="harvesting")orderHarvest(colonist.id,order.targetId);
+      else if(order.type==="mining")orderMining(colonist.id,order.targetId);
+      else if(order.type==="hunting")orderHunt(colonist.id,order.targetId);
+      else if(order.type==="attack")orderAttack(colonist.id,order.targetId);
+      else if(order.type==="hauling")orderHaul(colonist.id,order.targetId);
+      else if(order.type==="hauling-carried"&&window.GroundItems){
+        const made=GroundItems.add(order.haulType,order.haulAmount,Math.floor(colonist.x),Math.floor(colonist.y));
+        if(made.length)orderHaul(colonist.id,made[0].id);
+      }
+      else if(order.type==="building")orderBuild(colonist.id,order.blueprintId);
+      else if(order.type==="crafting")orderCrafting(colonist.id,order.orderId);
+    }
+    for(const designation of state.designations){
+      if(designation.type==="harvesting"||designation.type==="mining")designate(designation.type,designation.targetId);
+      else if(designation.type==="hunting")designateHunt(designation.targetId);
+      else if(designation.type==="building")designateBuild(designation.blueprintId);
+    }
+    return true;
+  }
+
   // --------------------------------------------------
   // API PUBLIQUE
   // --------------------------------------------------
@@ -968,6 +1453,8 @@ window.Jobs = (() => {
     getAll,
     getJobById,
     getStatistics,
+    getState,
+    restoreState,
 
     setPriority,
     getPriorities,
@@ -975,7 +1462,14 @@ window.Jobs = (() => {
 
     orderHarvest,
     orderMining,
+    orderHunt,
+    orderAttack,
+    designateHunt,
+    orderHaul,
+    orderBuild,
+    designateBuild,
     orderMove,
+    designate,
     orderCrafting,
 
     releaseJob,
