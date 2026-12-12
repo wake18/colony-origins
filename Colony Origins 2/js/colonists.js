@@ -136,6 +136,8 @@ window.Colonists = (() => {
         mood: 100
       },
 
+      workPriorities: { construction:3, hunting:3, hauling:3, mining:3, plants:3, crafting:3, cooking:3, cleaning:3 },
+
       // Les besoins évoluent avec le temps de jeu.
       needUpdateTimer: 0,
 
