@@ -49,6 +49,24 @@ function tick(game, count, { animals = false, food = false, raiders = false } = 
   }
 }
 
+test("annuler le travail de recherche libère le chercheur sans perdre le projet", () => {
+  const game=createGame();
+  game.Resources.add("wood",80);
+  game.Resources.add("stone",40);
+  assert.ok(game.Construction.place("researchBench",101,100));
+  assert.equal(game.Research.selectProject("stonecutting"),true);
+  game.Jobs.update(0.05,1);
+  const researcherId=game.Research.getAssignedTo();
+  assert.ok(researcherId!==null);
+  const researcher=game.Colonists.getById(researcherId);
+  assert.ok(researcher.job&&researcher.job.type==="research");
+  assert.equal(game.Jobs.cancelJob(researcher.job),true);
+  assert.equal(game.Research.getAssignedTo(),null);
+  assert.equal(game.Research.getCurrentProject().id,"stonecutting");
+  game.Jobs.update(0.05,1);
+  assert.ok(game.Research.getAssignedTo()!==null);
+});
+
 test("un chercheur termine un projet depuis une table de recherche", () => {
   const game=createGame();
   game.Resources.add("wood",80);
