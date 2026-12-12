@@ -380,6 +380,7 @@ window.Jobs = (() => {
     }
 
     dispatchMedicalJobs();
+    dispatchFarmingJobs();
 
     // Les commandes d'atelier en attente sont prises automatiquement selon la priorité Artisanat/Cuisine.
     if (window.Crafting && window.Construction) {
@@ -613,6 +614,29 @@ window.Jobs = (() => {
         completeJob(job);
       }
     }
+  }
+
+  function dispatchFarmingJobs() {
+    if(!window.Farming||!window.Work)return;
+    for(const plot of Farming.getMaturePlots()){
+      if(jobs.some(job=>job.type==="farming"&&job.target&&job.target.id===plot.id&&(job.status==="working"||job.status==="queued")))continue;
+      const farmer=Work.chooseColonist("farming",plot);
+      if(!farmer)continue;
+      const path=findWorkPath(farmer,plot);
+      if(path===null)continue;
+      const job=createJob({type:"farming",target:plot,skill:"farming",priority:2,manual:false});
+      job.status="working";job.assignedTo=farmer.id;
+      Colonists.setPath(farmer.id,path);Colonists.assignJob(farmer.id,job);
+    }
+  }
+
+  function updateFarming(job,farmer,dt,speed) {
+    if(!window.Farming||!Farming.isMature(job.target.id)){completeJob(job);return;}
+    if(!isNearTarget(farmer,job.target))return;
+    job.progress+=dt*speed*Math.max(1,getSkill(farmer,"farming"));
+    if(job.progress<2)return;
+    const harvested=Farming.harvest(job.target.id);
+    if(harvested)completeJob(job);else releaseJob(job);
   }
 
   function updateMedical(job,doctor,dt,speed) {
@@ -1219,6 +1243,10 @@ window.Jobs = (() => {
 
       if (job.type === "medical") {
         updateMedical(job, colonist, delta, gameSpeed);
+      }
+
+      if (job.type === "farming") {
+        updateFarming(job, colonist, delta, gameSpeed);
       }
 
       if (job.type === "hauling") {
