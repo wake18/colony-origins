@@ -606,6 +606,7 @@ window.addEventListener("load", function() {
           select.appendChild(option);
         });
         select.value = String(priorities[task.id] ?? 0);
+        select.disabled = Boolean(task.skill && !(Number((colonist.skills || {})[task.skill]) > 0));
         select.addEventListener("change", () => {
           Work.setPriority(colonist.id, task.id, Number(select.value));
         });
