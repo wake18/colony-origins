@@ -388,7 +388,10 @@ window.Jobs = (() => {
         if (!workstation) continue;
         const taskId = recipe.skill === "cooking" ? "cooking" : "crafting";
         const colonist = Work.chooseColonist(taskId,workstation);
-        if (colonist) orderCrafting(colonist.id,order.id);
+        if (colonist && orderCrafting(colonist.id,order.id)) {
+          const assigned = jobs.find(job => job.type === "crafting" && job.orderId === order.id);
+          if (assigned) assigned.manual = false;
+        }
       }
     }
 
