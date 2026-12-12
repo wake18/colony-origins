@@ -205,7 +205,8 @@ window.Colonists = (() => {
           farming: 2,
           crafting: 3,
           plants: 4,
-          mining: 2
+          mining: 2,
+          medicine: 2
         }
       },
 
@@ -229,7 +230,8 @@ window.Colonists = (() => {
           farming: 3,
           crafting: 4,
           plants: 2,
-          mining: 3
+          mining: 3,
+          medicine: 5
         }
       },
 
@@ -253,7 +255,8 @@ window.Colonists = (() => {
           farming: 5,
           crafting: 2,
           plants: 4,
-          mining: 4
+          mining: 4,
+          medicine: 3
         }
       }
     ];
