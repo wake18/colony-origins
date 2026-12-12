@@ -527,7 +527,7 @@ window.PixelArt = (() => {
       px(ctx, ox + 18, oy + 8, "#fff0a0", 4, 4);
     } else if (
       type === "stove" || type === "sawmill" ||
-      type === "stonecutter" || type === "loom" || type === "research"
+      type === "stonecutter" || type === "loom" || type === "research" || type === "researchBench"
     ) {
       const body = type === "sawmill" ? "#8a6040" : type === "loom" ? "#705030" : "#6a706e";
       rect(ctx, ox + 4, oy + 10, 32, 26, "#3a342c");
