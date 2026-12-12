@@ -113,7 +113,7 @@ window.Raiders = (() => {
       if(d<=step||d<0.001){unit.x=point.x;unit.y=point.y;unit.path.shift();}
       else{unit.x+=dx/d*step;unit.y+=dy/d*step;}
     }
-    raiders=raiders.filter(r=>r.alive||r.health<=0);
+    raiders=raiders.filter(r=>r.alive);
   }
 
   function getStatistics(){return {alive:getAll().length,raids:raidCount,nextRaidAt};}
