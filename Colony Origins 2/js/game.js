@@ -412,6 +412,13 @@ window.Game = (() => {
       return false;
     }
 
+    if (Array.isArray(colonist.orderQueue)) {
+      for (const queuedJob of [...colonist.orderQueue]) {
+        Jobs.cancelJob(queuedJob.id);
+      }
+      colonist.orderQueue = [];
+    }
+
     Colonists.clearJob(colonist.id);
 
     if (window.ColonyUI) {
