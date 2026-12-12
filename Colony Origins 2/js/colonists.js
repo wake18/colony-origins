@@ -127,7 +127,8 @@ window.Colonists = (() => {
         crafting: Number(skills.crafting) || 0,
         plants: Number(skills.plants) || 0,
         mining: Number(skills.mining) || 0,
-        medicine: Number(skills.medicine) || 0
+        medicine: Number(skills.medicine) || 0,
+        research: Number(skills.research) || 0
       },
 
       needs: {
@@ -149,7 +150,8 @@ window.Colonists = (() => {
         plants: (Number(skills.plants) || 0) > 0 ? 3 : 0,
         crafting: (Number(skills.crafting) || 0) > 0 ? 3 : 0,
         cooking: (Number(skills.cooking) || 0) > 0 ? 3 : 0,
-        medical: (Number(skills.medicine) || 0) > 0 ? 3 : 0
+        medical: (Number(skills.medicine) || 0) > 0 ? 3 : 0,
+        research: (Number(skills.research) || 0) > 0 ? 3 : 0
       },
 
       // Les besoins évoluent avec le temps de jeu.
@@ -206,7 +208,8 @@ window.Colonists = (() => {
           crafting: 3,
           plants: 4,
           mining: 2,
-          medicine: 2
+          medicine: 2,
+          research: 4
         }
       },
 
@@ -231,7 +234,8 @@ window.Colonists = (() => {
           crafting: 4,
           plants: 2,
           mining: 3,
-          medicine: 5
+          medicine: 5,
+          research: 5
         }
       },
 
@@ -256,7 +260,8 @@ window.Colonists = (() => {
           crafting: 2,
           plants: 4,
           mining: 4,
-          medicine: 3
+          medicine: 3,
+          research: 2
         }
       }
     ];
