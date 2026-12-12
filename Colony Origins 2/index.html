@@ -112,6 +112,7 @@
       <button class="commandButton" data-command="harvest">🪓 <span>Couper du bois</span></button>
       <button class="commandButton" data-command="mine">⛏️ <span>Miner</span></button>
       <button class="commandButton" data-command="hunt">🏹 <span>Chasser</span></button>
+      <button class="commandButton" data-command="attack">⚔️ <span>Attaquer</span></button>
       <button class="commandButton" data-command="build">🔨 <span>Construire</span></button>
       <button class="commandButton" data-command="haul">📦 <span>Transporter</span></button>
       <button class="commandButton" data-command="craft">⚒️ <span>Fabriquer</span></button>
@@ -883,6 +884,10 @@ window.addEventListener("load", function() {
     });
   }
 
+  window.addEventListener("raidevent", function(event) {
+    showMessage("⚠️ RAID : " + event.detail.count + " pillard(s) arrivent près de la colonie !");
+  });
+
   window.addEventListener("colonistselected", function() {
     ColonyUI.panelDismissed = false;
     refreshPanel();
@@ -1000,6 +1005,14 @@ window.addEventListener("load", function() {
         ColonyUI.panelDismissed = true;
         hidePanel();
         message.textContent = "Choisis un animal à chasser sur la carte.";
+        return;
+      }
+
+      if (command === "attack") {
+        ColonyUI.commandMode = "attack";
+        ColonyUI.panelDismissed = true;
+        hidePanel();
+        message.textContent = "Choisis un pillard à attaquer sur la carte.";
         return;
       }
 
