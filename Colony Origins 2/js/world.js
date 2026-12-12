@@ -368,8 +368,8 @@ window.World = (() => {
 
   function restore(state) {
     if (!state || !Array.isArray(state.map) || state.map.length !== SIZE) return false;
-    map=state.map; trees=Array.isArray(state.trees)?state.trees:[];
-    rocks=Array.isArray(state.rocks)?state.rocks:[]; caves=Array.isArray(state.caves)?state.caves:[];
+    map=state.map; trees=Array.isArray(state.trees)?state.trees.map(item=>({...item,reserved:false})):[];
+    rocks=Array.isArray(state.rocks)?state.rocks.map(item=>({...item,reserved:false})):[]; caves=Array.isArray(state.caves)?state.caves:[];
     ponds=Array.isArray(state.ponds)?state.ponds:[]; return true;
   }
 
