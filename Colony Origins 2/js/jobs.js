@@ -1083,6 +1083,7 @@ window.Jobs = (() => {
       job.target.reserved = false;
     }
     if (job.type === "building" && window.Construction) Construction.setBlueprintReserved(job.blueprintId,false);
+    if (job.type === "research" && window.Research) Research.release(colonistId);
 
     const colonist = getColonists().find(c =>
       c.id === colonistId
