@@ -274,6 +274,19 @@ window.Game = (() => {
         return;
       }
 
+      if (commandMode === "placeStorageZone") {
+        const type = window.ColonyUI && ColonyUI.storageType || "stockpile";
+        const zone = ColonyStorage.createZone(type,Math.floor(tileX),Math.floor(tileY),4,4);
+        if (!zone) {
+          if(document.getElementById("storageMessage"))document.getElementById("storageMessage").textContent="Zone invalide ou chevauchant une zone existante.";
+          return;
+        }
+        if(document.getElementById("storageMessage"))document.getElementById("storageMessage").textContent="Zone de stockage créée : "+zone.name+". Les transporteurs l'utiliseront selon les catégories autorisées.";
+        window.ColonyUI.commandMode=null;
+        window.ColonyUI.storageType=null;
+        return;
+      }
+
       if (commandMode === "placeBlueprint") {
         const type = window.ColonyUI && ColonyUI.buildType;
         const blueprint = type ? Construction.plan(type,Math.floor(tileX),Math.floor(tileY)) : null;
@@ -378,6 +391,7 @@ window.Game = (() => {
 
       resetSystems();
       if (window.GroundItems) GroundItems.seedStartingSupplies();
+      if (window.ColonyStorage) ColonyStorage.createZone("stockpile",97,97,6,6);
 
       // Récupération des choix de races
       // Accepte un tableau ou un objet contenant colonists.
