@@ -10,6 +10,7 @@ window.Work = (() => {
     { id:"crafting", label:"Artisanat", skill:"crafting" },
     { id:"cooking", label:"Cuisine", skill:"cooking" },
     { id:"medical", label:"Soins", skill:"medicine" },
+    { id:"research", label:"Recherche", skill:"research" },
       ];
   function ensure(c) {
     if (!c) return null;
