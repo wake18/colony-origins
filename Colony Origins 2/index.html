@@ -57,6 +57,13 @@
   <main id="game-area">
     <canvas id="world"></canvas>
 
+    <section id="workPanel" aria-label="Priorités de travail">
+      <div class="craftingHeader"><div><strong>📋 Priorités de travail</strong><small>1 = priorité maximale · 4 = faible · 0 = désactivé</small></div><button id="closeWorkPanel">✕</button></div>
+      <div id="workPriorityTable"></div>
+      <div class="workDesignations"><strong>Désignations de travail</strong><p>Marque des arbres ou des rochers : les colons disponibles les traiteront selon leurs priorités.</p><button id="designateTrees">🪓 Marquer les arbres</button><button id="designateRocks">⛏️ Marquer les rochers</button></div>
+      <div id="workMessage" role="status"></div>
+    </section>
+
     <section id="craftingPanel">
       <div class="craftingHeader">
         <div>
@@ -102,6 +109,7 @@
 
   <nav id="menuBar">
     <button data-menu="colonists">👤 <span>Colons</span></button>
+    <button data-menu="work">📋 <span>Travail</span></button>
     <button data-menu="construction">🏠 <span>Bâtir</span></button>
     <button data-menu="crafting">⚒️ <span>Artisanat</span></button>
     <button data-menu="storage">📦 <span>Stockage</span></button>
@@ -123,6 +131,7 @@
 <script src="js/colonists.js"></script>
 <script src="js/resources.js"></script>
 <script src="js/animals.js"></script>
+<script src="js/work.js"></script>
 <script src="js/jobs.js"></script>
 <script src="js/crafting.js"></script>
 <script src="js/construction.js"></script>
