@@ -227,8 +227,12 @@ window.Crafting = (() => {
       return false;
     }
 
-    if (!Resources.spend(recipe.ingredients)) {
-      return false;
+    for (const [ingredient, amount] of Object.entries(recipe.ingredients)) {
+      const isFood = window.Food && Food.definitions && Food.definitions[ingredient];
+      const consumed = isFood
+        ? Food.consume(ingredient,amount)
+        : Resources.remove(ingredient,amount);
+      if (!consumed) return false;
     }
 
     for (const resource in recipe.results) {
