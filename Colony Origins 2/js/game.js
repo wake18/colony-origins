@@ -43,6 +43,7 @@ window.Game = (() => {
       "Social",
       "Jobs",
       "Construction",
+      "Farming",
       "Crafting",
       "Renderer"
     ];
@@ -535,6 +536,7 @@ window.Game = (() => {
       if (window.Food) {
         Food.update(realDelta, gameSpeed);
       }
+      if (window.Farming) Farming.update(realDelta, gameSpeed);
     }
 
     Renderer.draw();
