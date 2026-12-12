@@ -278,7 +278,7 @@ window.Jobs = (() => {
     }
 
     if (
-      (job.type === "harvesting" || job.type === "mining") &&
+      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting") &&
       job.target
     ) {
       job.target.reserved = false;
@@ -464,6 +464,56 @@ window.Jobs = (() => {
     return false;
   }
 
+  function orderHunt(colonistId, animalId) {
+    if (!window.Animals || !window.Colonists) return false;
+    const colonist = Colonists.getById(colonistId);
+    const animal = Animals.getById(animalId);
+    if (!colonist || colonist.health <= 0 || !animal || !animal.alive || animal.reserved) return false;
+    if (getSkill(colonist, "hunting") <= 0) return false;
+    if (findWorkPath(colonist, animal) === null) return false;
+    const job = createJob({ type:"hunting", target:animal, skill:"hunting", priority:4, manual:true });
+    animal.reserved = true;
+    if (assignManualJob(colonistId, job, animal)) return true;
+    animal.reserved = false;
+    jobs = jobs.filter(item=>item!==job);
+    return false;
+  }
+
+  function updateHunting(job, colonist, dt, speed) {
+    const animal = job.target;
+    if (!animal || !animal.alive) {
+      if (animal && window.Food) Food.butcher(animal.id);
+      completeJob(job);
+      return;
+    }
+    const distance = Math.hypot(colonist.x-animal.x, colonist.y-animal.y);
+    if (distance > 1.65) {
+      if (job.chaseTimer === undefined || job.chaseTimer <= 0) {
+        const path = findWorkPath(colonist, animal);
+        if (path === null) { releaseJob(job); return; }
+        Colonists.setPath(colonist.id,path);
+        Colonists.assignJob(colonist.id,job);
+        job.chaseTimer = 0.8;
+      } else {
+        job.chaseTimer -= dt * speed;
+      }
+      return;
+    }
+    job.progress += dt * speed * Math.max(1,getSkill(colonist,"hunting"));
+    if (job.progress >= 1.5) {
+      job.progress = 0;
+      const damage = 8 + getSkill(colonist,"hunting") * 2;
+      Animals.damage(animal.id,damage);
+      if (animal.alive && animal.aggression > 0) {
+        colonist.health = Math.max(1,colonist.health - Math.min(5,animal.aggression * 0.7));
+      }
+      if (!animal.alive && window.Food) {
+        Food.butcher(animal.id);
+        completeJob(job);
+      }
+    }
+  }
+
   // --------------------------------------------------
   // ORDRE : FABRIQUER
   // --------------------------------------------------
@@ -551,7 +601,7 @@ window.Jobs = (() => {
     }
 
     if (
-      job.type === "harvesting" &&
+      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting") &&
       job.target
     ) {
       job.target.reserved = false;
@@ -632,7 +682,7 @@ window.Jobs = (() => {
     job.progress = 0;
     if (rock.kind === "iron" && rock.ironOre > 0) {
       const amount = Math.min(3, rock.ironOre);
-      if (window.GroundItems) GroundItems.add("iron_ore", amount, rock.x, rock.y);
+      if (window.GroundItems) GroundItems.add("ironOre", amount, rock.x, rock.y);
       else if (window.Resources) Resources.add("iron_ore", amount);
       rock.ironOre -= amount;
     } else {
@@ -896,6 +946,10 @@ window.Jobs = (() => {
         updateMining(job, colonist, delta, gameSpeed);
       }
 
+      if (job.type === "hunting") {
+        updateHunting(job, colonist, delta, gameSpeed);
+      }
+
       if (job.type === "crafting") {
 
         updateCrafting(
@@ -1008,6 +1062,7 @@ window.Jobs = (() => {
 
     orderHarvest,
     orderMining,
+    orderHunt,
     orderMove,
     designate,
     orderCrafting,
