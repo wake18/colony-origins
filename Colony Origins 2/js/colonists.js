@@ -133,8 +133,11 @@ window.Colonists = (() => {
         hunger: 100,
         rest: 100,
         recreation: 100,
+        social: 100,
         mood: 100
       },
+
+      relationships: {},
 
       workPriorities: {
         construction: (Number(skills.construction) || 0) > 0 ? 3 : 0,
@@ -527,6 +530,8 @@ window.Colonists = (() => {
       ) colonist.state = "sleeping";
     }
 
+    colonist.needs.social = Math.max(0,colonist.needs.social - delta * 0.02);
+
     // Manger automatiquement dès que la faim devient préoccupante.
     tryAutoEat(colonist);
 
@@ -534,11 +539,15 @@ window.Colonists = (() => {
     const hungerPenalty = Math.max(0, 55 - colonist.needs.hunger) * 0.9;
     const restPenalty = Math.max(0, 45 - colonist.needs.rest) * 0.75;
     const recreationPenalty = Math.max(0, 35 - colonist.needs.recreation) * 0.25;
+    const socialPenalty = Math.max(0, 40 - colonist.needs.social) * 0.3;
+    const relationValues = Object.values(colonist.relationships || {});
+    const averageRelation = relationValues.length ? relationValues.reduce((sum,value)=>sum+(Number(value)||0),0)/relationValues.length : 0;
+    const relationPenalty = Math.max(0,-averageRelation) * 0.15;
     const healthPenalty = Math.max(0, 70 - colonist.health) * 0.35;
 
     colonist.needs.mood = Math.max(
       0,
-      Math.min(100, 100 - hungerPenalty - restPenalty - recreationPenalty - healthPenalty)
+      Math.min(100, 100 - hungerPenalty - restPenalty - recreationPenalty - socialPenalty - relationPenalty - healthPenalty)
     );
 
     // La famine finit par affecter la santé.
