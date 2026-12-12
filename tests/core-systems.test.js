@@ -69,7 +69,8 @@ reset();
   assert.equal(Resources.get("wood"),35);
   assert.equal(Resources.get("stone"),24);
   assert.equal(Resources.get("ironOre"),12);
-  assert.equal(Food.getAvailable("berries"),8);
+  assert.equal(Food.getAvailable("berries"),18);
+  assert.equal(Food.getAvailable("meals"),6);
   assert.equal(GroundItems.getAll().filter(item=>Resources.exists(item.type)).length,0);
 }
 
