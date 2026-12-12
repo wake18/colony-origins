@@ -362,6 +362,12 @@ window.ColonyStorage = (() => {
 
   }
 
+  function getState() { return { zones: JSON.parse(JSON.stringify(zones)), nextId, powerAvailable }; }
+  function restore(state) {
+    if(!state||!Array.isArray(state.zones))return false;
+    zones=state.zones;nextId=Number(state.nextId)||1;powerAvailable=state.powerAvailable!==false;return true;
+  }
+
   // Réinitialiser le stockage
   function reset() {
 
@@ -376,6 +382,8 @@ window.ColonyStorage = (() => {
 
     getTypes,
     getAll,
+    getState,
+    restore,
     getById,
     getAt,
 
