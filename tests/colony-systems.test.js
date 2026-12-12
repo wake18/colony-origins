@@ -73,7 +73,7 @@ test("les désignations de minage sont exécutées", () => {
 
 test("les transporteurs livrent les ressources dans une zone autorisée", () => {
   const game = createGame();
-  game.ColonyStorage.createZone("stockpile", 97, 97, 6, 6);
+  game.ColonyStorage.createZone("stockpile", 97, 97, 8, 8);
   game.GroundItems.seedStartingSupplies();
   tick(game, 12000);
   assert.equal(game.Resources.get("wood"), 35);
