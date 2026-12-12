@@ -136,7 +136,15 @@ window.Colonists = (() => {
         mood: 100
       },
 
-      workPriorities: { construction:3, hunting:3, hauling:3, mining:3, plants:3, crafting:3, cooking:3 },
+      workPriorities: {
+        construction: (Number(skills.construction) || 0) > 0 ? 3 : 0,
+        hunting: (Number(skills.hunting) || 0) > 0 ? 3 : 0,
+        hauling: 3,
+        mining: (Number(skills.mining) || 0) > 0 ? 3 : 0,
+        plants: (Number(skills.plants) || 0) > 0 ? 3 : 0,
+        crafting: (Number(skills.crafting) || 0) > 0 ? 3 : 0,
+        cooking: (Number(skills.cooking) || 0) > 0 ? 3 : 0
+      },
 
       // Les besoins évoluent avec le temps de jeu.
       needUpdateTimer: 0,
