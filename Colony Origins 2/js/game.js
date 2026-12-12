@@ -71,10 +71,11 @@ window.Game = (() => {
         storageType: null,
         storageOpen: false,
         colonistsOpen: false,
-        wildlifeOpen: false
+        wildlifeOpen: false,
+        researchOpen: false
       });
     }
-    for (const id of ["colonistPanel","craftingPanel","workPanel","constructionPanel","storagePanel","colonistsPanel","wildlifePanel"]) {
+    for (const id of ["colonistPanel","craftingPanel","workPanel","constructionPanel","storagePanel","colonistsPanel","wildlifePanel","researchPanel"]) {
       const element = document.getElementById(id);
       if (element) element.classList.remove("visible");
     }
