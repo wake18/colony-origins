@@ -632,6 +632,7 @@ window.addEventListener("load", function() {
 
   function openColonistsPanel() {
     closeRosterPanels();
+    ColonyUI.researchOpen=false;researchPanel.classList.remove("visible");
     ColonyUI.craftingOpen=false;ColonyUI.workOpen=false;ColonyUI.constructionOpen=false;ColonyUI.storageOpen=false;
     ColonyUI.commandMode=null;ColonyUI.panelDismissed=true;
     craftingPanel.classList.remove("visible");workPanel.classList.remove("visible");
@@ -660,6 +661,7 @@ window.addEventListener("load", function() {
 
   function openWildlifePanel() {
     closeRosterPanels();
+    ColonyUI.researchOpen=false;researchPanel.classList.remove("visible");
     ColonyUI.craftingOpen=false;ColonyUI.workOpen=false;ColonyUI.constructionOpen=false;ColonyUI.storageOpen=false;
     ColonyUI.commandMode=null;ColonyUI.panelDismissed=true;
     craftingPanel.classList.remove("visible");workPanel.classList.remove("visible");
@@ -680,6 +682,8 @@ window.addEventListener("load", function() {
 
   function openStoragePanel() {
     closeRosterPanels();
+    ColonyUI.researchOpen = false;
+    researchPanel.classList.remove("visible");
     ColonyUI.storageOpen = true;
     ColonyUI.workOpen = false;
     ColonyUI.craftingOpen = false;
@@ -716,6 +720,8 @@ window.addEventListener("load", function() {
 
   function openConstructionPanel() {
     closeRosterPanels();
+    ColonyUI.researchOpen = false;
+    researchPanel.classList.remove("visible");
     ColonyUI.constructionOpen = true;
     ColonyUI.storageOpen = false;
     storagePanel.classList.remove("visible");
@@ -909,6 +915,8 @@ window.addEventListener("load", function() {
 
   function openCraftingPanel() {
     closeRosterPanels();
+    ColonyUI.researchOpen = false;
+    researchPanel.classList.remove("visible");
     ColonyUI.constructionOpen = false;
     ColonyUI.storageOpen = false;
     constructionPanel.classList.remove("visible");
