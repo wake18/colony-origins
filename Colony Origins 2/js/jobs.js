@@ -438,7 +438,7 @@ window.Jobs = (() => {
       if (path === null) {
         job.status = "cancelled";
         job.assignedTo = null;
-        if (job.target && ["harvesting","mining","hunting","hauling"].includes(job.type)) job.target.reserved = false;
+        if (job.target && ["harvesting","mining","hunting","attack","hauling"].includes(job.type)) job.target.reserved = false;
         if (job.type === "building" && window.Construction) Construction.setBlueprintReserved(job.blueprintId,false);
         continue;
       }
