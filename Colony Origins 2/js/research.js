@@ -63,7 +63,7 @@ window.Research = (() => {
     progress={};
     for(const tech of technologies)progress[tech.id]=Math.max(0,Number(state.progress[tech.id])||0);
     currentProject=technologies.some(t=>t.id===state.currentProject&&!researched.includes(t.id))?state.currentProject:null;
-    assignedTo=currentProject?state.assignedTo??null:null;
+    assignedTo=null;
     return true;
   }
   function reset(){researched=[];progress={};currentProject=null;assignedTo=null;}
