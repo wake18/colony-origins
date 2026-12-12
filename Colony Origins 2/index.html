@@ -57,6 +57,11 @@
   <main id="game-area">
     <canvas id="world"></canvas>
 
+    <section id="storagePanel" aria-label="Zones de stockage">
+      <div class="craftingHeader"><div><strong>📦 Zones de stockage</strong><small>Choisis un type puis place une zone 4 × 4 sur la carte.</small></div><button id="closeStoragePanel">✕</button></div>
+      <div class="storageChoices"><button data-storage-type="stockpile">📦 Stockage classique</button><button data-storage-type="refrigerator">❄️ Réfrigérateur</button><button data-storage-type="freezer">🧊 Congélateur</button></div>
+      <div id="storageZones"></div><div id="storageMessage" role="status">Une zone de stockage initiale est créée près de la colonie.</div>
+    </section>
     <section id="constructionPanel" aria-label="Construction">
       <div class="craftingHeader"><div><strong>🏠 Plans de construction</strong><small>Choisis un bâtiment, puis clique sur une case libre.</small></div><button id="closeConstructionPanel">✕</button></div>
       <div id="buildingChoices" class="buildingChoices"></div>
@@ -166,6 +171,9 @@ window.addEventListener("load", function() {
   const constructionPanel = document.getElementById("constructionPanel");
   const buildingChoices = document.getElementById("buildingChoices");
   const constructionMessage = document.getElementById("constructionMessage");
+  const storagePanel = document.getElementById("storagePanel");
+  const storageZones = document.getElementById("storageZones");
+  const storageMessage = document.getElementById("storageMessage");
 
   window.ColonyUI = {
     commandMode: null,
@@ -173,7 +181,9 @@ window.addEventListener("load", function() {
     craftingOpen: false,
     workOpen: false,
     constructionOpen: false,
-    buildType: null
+    buildType: null,
+    storageType: null,
+    storageOpen: false
   };
 
   panel.classList.remove("visible");
@@ -445,6 +455,7 @@ window.addEventListener("load", function() {
       ColonyUI.craftingOpen ||
       ColonyUI.workOpen ||
       ColonyUI.constructionOpen ||
+      ColonyUI.storageOpen ||
       !colonist ||
       ColonyUI.panelDismissed ||
       ColonyUI.commandMode === "harvest"
@@ -479,6 +490,41 @@ window.addEventListener("load", function() {
       "Plantes " + (skills.plants || 0) +
       " · Artisanat " + (skills.crafting || 0) +
       " · Cuisine " + (skills.cooking || 0);
+  }
+
+  function openStoragePanel() {
+    ColonyUI.storageOpen = true;
+    ColonyUI.workOpen = false;
+    ColonyUI.craftingOpen = false;
+    ColonyUI.constructionOpen = false;
+    ColonyUI.commandMode = null;
+    hidePanel();
+    workPanel.classList.remove("visible");
+    craftingPanel.classList.remove("visible");
+    constructionPanel.classList.remove("visible");
+    storagePanel.classList.add("visible");
+    renderStorageZones();
+  }
+
+  function closeStoragePanel() {
+    ColonyUI.storageOpen = false;
+    storagePanel.classList.remove("visible");
+    refreshPanel();
+  }
+
+  function renderStorageZones() {
+    storageZones.replaceChildren();
+    ColonyStorage.getAll().forEach(zone => {
+      const row=document.createElement("div");
+      row.className="storageZoneRow";
+      const label=document.createElement("span");
+      label.textContent=zone.name+" · "+zone.width+"×"+zone.height+" ("+zone.x+","+zone.y+")";
+      const remove=document.createElement("button");
+      remove.textContent="Supprimer";
+      remove.addEventListener("click",()=>{ColonyStorage.removeZone(zone.id);renderStorageZones();});
+      row.append(label,remove);
+      storageZones.appendChild(row);
+    });
   }
 
   function openConstructionPanel() {
@@ -863,6 +909,15 @@ window.addEventListener("load", function() {
     .addEventListener("click", closeWorkPanel);
   document.getElementById("closeConstructionPanel")
     .addEventListener("click", closeConstructionPanel);
+  document.getElementById("closeStoragePanel")
+    .addEventListener("click", closeStoragePanel);
+  document.querySelectorAll("[data-storage-type]").forEach(button=>button.addEventListener("click",()=>{
+    ColonyUI.storageType=button.dataset.storageType;
+    ColonyUI.storageOpen=false;
+    storagePanel.classList.remove("visible");
+    ColonyUI.commandMode="placeStorageZone";
+    storageMessage.textContent="Clique sur la carte pour placer une zone 4 × 4 de "+button.textContent.trim()+". Rouvre Stockage pour annuler.";
+  }));
 
   document.getElementById("designateTrees").addEventListener("click", function() {
     ColonyUI.commandMode = "designateTrees";
@@ -985,6 +1040,10 @@ window.addEventListener("load", function() {
       }
       if (menu === "construction") {
         openConstructionPanel();
+        return;
+      }
+      if (menu === "storage") {
+        openStoragePanel();
         return;
       }
 
