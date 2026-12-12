@@ -97,9 +97,9 @@ test("les commandes de fabrication sont prises selon les priorités et exécuté
   game.Resources.add("rawMeat", 20);
   assert.ok(game.Construction.place("campfire", 103, 100));
   game.Crafting.addOrder("simpleMeal", 2);
-  tick(game, 20000);
+  tick(game, 1000);
   assert.equal(game.Crafting.getOrders()[0].status, "completed");
-  assert.equal(game.Resources.get("meals"), 4);
+  assert.equal(game.Food.getAvailable("meals"), 4);
   assert.equal(game.Resources.get("rawMeat"), 10);
 });
 
