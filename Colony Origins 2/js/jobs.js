@@ -535,7 +535,7 @@ window.Jobs = (() => {
   function orderAttack(colonistId, raiderId) {
     if (!window.Raiders || !window.Colonists) return false;
     const colonist=Colonists.getById(colonistId), target=Raiders.getById(raiderId);
-    if(!colonist||colonist.health<=0||!target||!target.alive||target.reserved)return false;
+    if(!colonist||colonist.health<=0||!target||!target.alive)return false;
     if(findWorkPath(colonist,target)===null)return false;
     const job=createJob({type:"attack",target,skill:"hunting",priority:4,manual:true});
     target.reserved=true;
