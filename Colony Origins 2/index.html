@@ -96,6 +96,9 @@
     </div>
     <div id="colonistDetails">
       <div class="statLine"><span>Santé</span><span id="colonistHealth">100%</span></div>
+      <div class="statLine"><span>Faim</span><span id="colonistHunger">100%</span></div>
+      <div class="statLine"><span>Repos</span><span id="colonistRest">100%</span></div>
+      <div class="statLine"><span>Humeur</span><span id="colonistMood">100%</span></div>
       <div class="statLine"><span>Compétences</span><span id="colonistSkills">--</span></div>
     </div>
     <div class="commandTitle">ORDRES</div>
@@ -465,8 +468,10 @@ window.addEventListener("load", function() {
             ? queuedCount + " ordre(s) en attente"
             : "Inactif";
 
-    document.getElementById("colonistHealth").textContent =
-      Math.round(colonist.health) + "%";
+    document.getElementById("colonistHealth").textContent = Math.round(colonist.health) + "%";
+    document.getElementById("colonistHunger").textContent = Math.round(colonist.needs.hunger) + "%";
+    document.getElementById("colonistRest").textContent = Math.round(colonist.needs.rest) + "%";
+    document.getElementById("colonistMood").textContent = Math.round(colonist.needs.mood) + "%";
 
     const skills = colonist.skills || {};
 
