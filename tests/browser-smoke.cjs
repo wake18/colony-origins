@@ -25,7 +25,11 @@ const { chromium } = require("playwright");
 
     await page.goto("http://127.0.0.1:8765/", { waitUntil: "load" });
     await page.locator("#startColonyButton").click();
-    await page.waitForFunction(() => window.Game && Game.isRunning(), null, { timeout: 15000 });
+    try {
+      await page.waitForFunction(() => window.Game && Game.isRunning(), null, { timeout: 15000 });
+    } catch (error) {
+      throw new Error("Game startup timed out. Browser errors: " + errors.join(" | ") + " ; " + error.message);
+    }
     assert.equal(await page.locator("#newGameScreen").isVisible(), false);
 
     await page.locator('[data-menu="colonists"]').click();
