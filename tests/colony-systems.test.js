@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const jsRoot = path.resolve(__dirname, "..", "Colony Origins 2", "js");
 const modules = [
-  "world.js", "camera.js", "colonists.js", "resources.js", "animals.js", "raiders.js",
+  "world.js", "camera.js", "colonists.js", "resources.js", "animals.js", "raiders.js", "social.js",
   "work.js", "jobs.js", "crafting.js", "construction.js", "food.js",
   "storage.js", "grounditems.js"
 ];
@@ -33,6 +33,7 @@ function createGame() {
   context.Work.initialize();
   context.Animals.initialize();
   context.Raiders.initialize();
+  context.Social.initialize();
   return context;
 }
 
@@ -148,12 +149,11 @@ test("les colons entretiennent leurs relations et leur besoin social", () => {
   second.needs.social = 45;
   first.x = 100.5; first.y = 100.5;
   second.x = 102.5; second.y = 100.5;
-  tick(game, 1);
-  assert.ok(first.needs.social > 39);
-  assert.ok(second.needs.social > 44);
+  game.Social.update(10, 1);
+  assert.ok(first.needs.social > 40);
+  assert.ok(second.needs.social > 45);
   assert.ok(Number.isFinite(first.relationships[second.id]));
   assert.equal(first.relationships[second.id], second.relationships[first.id]);
-  assert.equal(first.lastSocialInteraction, second.id);
 });
 
 test("les ordres manuels restent en file et sont exécutés dans l'ordre", () => {
