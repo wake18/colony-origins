@@ -669,7 +669,11 @@ window.Jobs = (() => {
       return;
     }
     if (job.haulStage === "deliver" && (!colonist.path || colonist.path.length===0)) {
-      if (Resources.add(job.haulType,job.haulAmount)) {
+      const foodTypes = window.Food && Food.definitions && Food.definitions[job.haulType];
+      const delivered = foodTypes
+        ? Boolean(Food.add(job.haulType,job.haulAmount))
+        : Resources.add(job.haulType,job.haulAmount);
+      if (delivered) {
         job.haulAmount=0;
         completeJob(job);
       } else {
