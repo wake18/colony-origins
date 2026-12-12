@@ -143,6 +143,7 @@ window.Colonists = (() => {
 
       state: "idle",
       job: null,
+      orderQueue: [],
       path: [],
 
       workProgress: 0,
