@@ -164,7 +164,7 @@ window.Animals = (() => {
   function getState() { return { animals: JSON.parse(JSON.stringify(animals)), nextId }; }
   function restore(state) {
     if (!state || !Array.isArray(state.animals)) return false;
-    animals=state.animals; nextId=Number(state.nextId)||animals.reduce((m,a)=>Math.max(m,a.id||0),0)+1; return true;
+    animals=state.animals.map(a=>({...a,reserved:false})); nextId=Number(state.nextId)||animals.reduce((m,a)=>Math.max(m,a.id||0),0)+1; return true;
   }
 
   function getById(id) {
