@@ -8,7 +8,7 @@ const context = vm.createContext({ console, Math });
 context.window = context;
 const modules = [
   "world.js","colonists.js","resources.js","animals.js","raiders.js",
-  "work.js","social.js","jobs.js","crafting.js","construction.js","farming.js",
+  "work.js","social.js","jobs.js","crafting.js","construction.js","research.js","farming.js",
   "food.js","storage.js","grounditems.js"
 ];
 for (const file of modules) {
@@ -16,7 +16,7 @@ for (const file of modules) {
   new vm.Script(source, { filename: file }).runInContext(context);
 }
 const { World, Colonists, Resources, Animals, Raiders, Work, Social, Jobs,
-  Crafting, Construction, Farming, Food, ColonyStorage, GroundItems } = context;
+  Crafting, Construction, Research, Farming, Food, ColonyStorage, GroundItems } = context;
 
 function reset() {
   World.generate();
@@ -24,6 +24,7 @@ function reset() {
   GroundItems.reset();
   ColonyStorage.reset();
   Construction.reset();
+  Research.reset();
   Crafting.reset();
   Food.reset();
   Jobs.reset();
@@ -106,6 +107,18 @@ reset();
 
 reset();
 {
+  Resources.add("wood",40);
+  Resources.add("stone",30);
+  const bench=Construction.place("researchBench",104,100);
+  assert.ok(bench);
+  assert.equal(Research.selectProject("agronomy"),true);
+  tick(1500);
+  assert.equal(Research.isResearched("agronomy"),true);
+  assert.ok(Research.getModifier("cropGrowth")>1);
+}
+
+reset();
+{
   Resources.add("wood",10);
   const plot=Construction.place("farmPlot",103,100);
   assert.ok(plot);
@@ -178,7 +191,7 @@ reset();
     world:World.getState(),colonists:Colonists.getState(),resources:Resources.getAll(),
     animals:Animals.getState(),raiders:Raiders.getState(),construction:Construction.getState(),
     storage:ColonyStorage.getState(),groundItems:GroundItems.getState(),food:Food.getState(),
-    crafting:Crafting.getState(),jobs:Jobs.getState()
+    crafting:Crafting.getState(),research:Research.getState(),jobs:Jobs.getState()
   };
   const encoded=JSON.stringify(snapshot);
   assert.ok(encoded.length<4_800_000,"save payload should fit common browser localStorage quotas");
@@ -194,6 +207,7 @@ reset();
   assert.equal(Raiders.restore(snapshot.raiders),true);
   assert.equal(Food.restore(snapshot.food),true);
   assert.equal(Crafting.restore(snapshot.crafting),true);
+  assert.equal(Research.restore(snapshot.research),true);
   Work.initialize();Social.initialize();Jobs.reset();Jobs.restoreState(snapshot.jobs);
   assert.equal(Colonists.getById(c.id).orderQueue.length,2);
   assert.equal(Construction.getBlueprints().length,1);
