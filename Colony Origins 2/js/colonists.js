@@ -126,7 +126,8 @@ window.Colonists = (() => {
         farming: Number(skills.farming) || 0,
         crafting: Number(skills.crafting) || 0,
         plants: Number(skills.plants) || 0,
-        mining: Number(skills.mining) || 0
+        mining: Number(skills.mining) || 0,
+        medicine: Number(skills.medicine) || 0
       },
 
       needs: {
@@ -137,6 +138,7 @@ window.Colonists = (() => {
         mood: 100
       },
 
+      injuries: [],
       relationships: {},
 
       workPriorities: {
@@ -146,7 +148,8 @@ window.Colonists = (() => {
         mining: (Number(skills.mining) || 0) > 0 ? 3 : 0,
         plants: (Number(skills.plants) || 0) > 0 ? 3 : 0,
         crafting: (Number(skills.crafting) || 0) > 0 ? 3 : 0,
-        cooking: (Number(skills.cooking) || 0) > 0 ? 3 : 0
+        cooking: (Number(skills.cooking) || 0) > 0 ? 3 : 0,
+        medical: (Number(skills.medicine) || 0) > 0 ? 3 : 0
       },
 
       // Les besoins évoluent avec le temps de jeu.
@@ -573,6 +576,41 @@ window.Colonists = (() => {
     }
   }
 
+  function takeDamage(id, amount, part = "torso") {
+    const colonist=getById(id);
+    amount=Number(amount);
+    if(!colonist||colonist.health<=0||!Number.isFinite(amount)||amount<=0)return false;
+    colonist.health=Math.max(0,colonist.health-amount);
+    if(!Array.isArray(colonist.injuries))colonist.injuries=[];
+    colonist.injuries.push({id:Date.now()+Math.random(),part,severity:amount,bleeding:amount*0.0015,infection:0});
+    if(colonist.health<=0)colonist.state="downed";
+    return true;
+  }
+
+  function heal(id, amount) {
+    const colonist=getById(id);
+    amount=Number(amount);
+    if(!colonist||!Number.isFinite(amount)||amount<=0)return false;
+    let remaining=amount;
+    for(const injury of (colonist.injuries||[])){
+      const healed=Math.min(injury.severity,remaining);
+      injury.severity-=healed;
+      injury.bleeding=Math.max(0,injury.bleeding-healed*0.0015);
+      remaining-=healed;
+      if(remaining<=0)break;
+    }
+    colonist.injuries=(colonist.injuries||[]).filter(injury=>injury.severity>0.5);
+    colonist.health=Math.min(100,colonist.health+amount);
+    if(colonist.health>0&&colonist.state==="downed")colonist.state="idle";
+    return true;
+  }
+
+  function updateInjuries(colonist,delta) {
+    if(!Array.isArray(colonist.injuries))return;
+    const bleeding=colonist.injuries.reduce((sum,injury)=>sum+(Number(injury.bleeding)||0),0);
+    if(bleeding>0)colonist.health=Math.max(0,colonist.health-bleeding*delta);
+  }
+
   // =========================================
   // MISE À JOUR
   // =========================================
@@ -587,6 +625,7 @@ window.Colonists = (() => {
 
     for (const colonist of colonists) {
 
+      updateInjuries(colonist,delta);
       updateNeeds(colonist, delta);
 
       if (colonist.health <= 0) {
@@ -775,6 +814,8 @@ window.Colonists = (() => {
     setPath,
     assignJob,
     clearJob,
+    takeDamage,
+    heal,
 
     update,
     getStatistics,
