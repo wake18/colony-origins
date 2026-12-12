@@ -32,6 +32,7 @@ function createGame() {
   context.Colonists.initialize([]);
   context.Work.initialize();
   context.Animals.initialize();
+  context.Raiders.initialize();
   return context;
 }
 
@@ -125,6 +126,19 @@ test("les colons dorment pour récupérer et ne prennent pas de travail endormis
   tick(game, 1000);
   assert.ok(colonist.needs.rest > 90);
   assert.equal(colonist.state, "idle");
+});
+
+test("les colons peuvent attaquer et neutraliser un raider sur ordre", () => {
+  const game = createGame();
+  const colonist = game.Colonists.getAll()[0];
+  const raider = game.Raiders.spawn();
+  assert.ok(raider);
+  raider.x = colonist.x + 1;
+  raider.y = colonist.y;
+  raider.health = 20;
+  assert.equal(game.Jobs.orderAttack(colonist.id, raider.id), true);
+  tick(game, 1000);
+  assert.equal(raider.alive, false);
 });
 
 test("les colons entretiennent leurs relations et leur besoin social", () => {
