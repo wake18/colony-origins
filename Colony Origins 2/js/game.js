@@ -41,6 +41,7 @@ window.Game = (() => {
       "Raiders",
       "Work",
       "Social",
+      "Research",
       "Jobs",
       "Construction",
       "Farming",
@@ -87,6 +88,7 @@ window.Game = (() => {
     if (window.Crafting) Crafting.reset();
     if (window.Food) Food.reset();
     if (window.Jobs) Jobs.reset();
+    if (window.Research) Research.reset();
   }
 
   function showMessage(message) {
@@ -645,6 +647,7 @@ window.Game = (() => {
         groundItems: GroundItems.getState(),
         food: Food.getState(),
         crafting: Crafting.getState(),
+        research: Research.getState(),
         jobs: Jobs.getState()
       };
       localStorage.setItem(SAVE_KEY,JSON.stringify(state));
@@ -679,6 +682,7 @@ window.Game = (() => {
     if(!Raiders.restore(state.raiders))return false;
     if(!Food.restore(state.food))return false;
     if(!Crafting.restore(state.crafting))return false;
+    if(state.research && !Research.restore(state.research))return false;
     if(window.Work)Work.initialize();
     if(window.Social)Social.initialize();
     Jobs.reset();
