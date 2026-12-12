@@ -161,6 +161,12 @@ window.Animals = (() => {
     return animals.filter(a => a.alive);
   }
 
+  function getState() { return { animals: JSON.parse(JSON.stringify(animals)), nextId }; }
+  function restore(state) {
+    if (!state || !Array.isArray(state.animals)) return false;
+    animals=state.animals; nextId=Number(state.nextId)||animals.reduce((m,a)=>Math.max(m,a.id||0),0)+1; return true;
+  }
+
   function getById(id) {
     return animals.find(a => a.id === id) || null;
   }
@@ -440,6 +446,8 @@ window.Animals = (() => {
     add,
     spawnRandom,
     getAll,
+    getState,
+    restore,
     getById,
     getSpecies,
     getSpeciesInfo,
