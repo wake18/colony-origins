@@ -121,7 +121,7 @@ test("les colons dorment pour récupérer et ne prennent pas de travail endormis
   game.Colonists.update(0.05, 1);
   assert.equal(colonist.state, "sleeping");
   assert.equal(game.Work.canDo(colonist, "plants"), false);
-  tick(game, 20000);
+  tick(game, 1000);
   assert.ok(colonist.needs.rest > 90);
   assert.equal(colonist.state, "idle");
 });
