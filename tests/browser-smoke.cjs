@@ -44,6 +44,14 @@ const { chromium } = require("playwright");
     assert.ok(await page.locator("#storageZones .storageZoneRow").count() >= 1);
     await page.locator("#closeStoragePanel").click();
 
+    const savedWood = await page.evaluate(() => Resources.get("wood"));
+    await page.locator("#saveButton").click();
+    assert.equal(await page.evaluate(() => Game.hasSave()), true);
+    await page.evaluate(() => Resources.add("wood", 99));
+    await page.locator("#loadButton").click();
+    await page.waitForFunction(value => Resources.get("wood") === value, savedWood, { timeout: 10000 });
+    assert.equal(await page.evaluate(() => Game.isRunning()), true);
+
     await page.locator("#pauseButton").click();
     assert.equal(await page.evaluate(() => Game.isPaused()), true);
     const pausedTime = await page.evaluate(() => Game.getTime());
