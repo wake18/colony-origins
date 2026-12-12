@@ -193,7 +193,7 @@ test("les ordres manuels restent en file et sont exécutés dans l'ordre", () =>
   assert.equal(game.Jobs.orderMove(colonist.id, first.x, first.y), true);
   assert.equal(game.Jobs.orderMove(colonist.id, second.x, second.y), true);
   assert.equal(colonist.orderQueue.length, 2);
-  tick(game, 5000);
+  tick(game, 600);
   assert.equal(colonist.orderQueue.length, 0);
   assert.ok(Math.hypot(colonist.x-second.x,colonist.y-second.y) < 1.5);
 });
