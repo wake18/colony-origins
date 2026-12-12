@@ -318,17 +318,23 @@ window.Jobs = (() => {
   // ATTRIBUER UN ORDRE MANUEL
   // --------------------------------------------------
 
+  function enqueueManualJob(colonist, job) {
+    if (!colonist || !job) return false;
+    // Un ordre forcé interrompt une tâche automatique, mais s'ajoute derrière les ordres forcés déjà donnés.
+    if (colonist.job && colonist.job.manual === false) releaseJob(colonist.job);
+    if (!Array.isArray(colonist.orderQueue)) colonist.orderQueue = [];
+    job.status = "queued";
+    job.assignedTo = colonist.id;
+    colonist.orderQueue.push(job);
+    return true;
+  }
+
   function assignManualJob(colonistId, job, target) {
     if (!enabled || !window.Colonists) return false;
     const colonist = Colonists.getById(colonistId);
     if (!colonist || colonist.health <= 0 || !job || !target) return false;
     if (findWorkPath(colonist, target) === null) return false;
-
-    if (!Array.isArray(colonist.orderQueue)) colonist.orderQueue = [];
-    job.status = "queued";
-    job.assignedTo = colonistId;
-    colonist.orderQueue.push(job);
-    return true;
+    return enqueueManualJob(colonist,job);
   }
 
   function designate(type, targetId) {
@@ -406,11 +412,7 @@ window.Jobs = (() => {
     const colonist = Colonists.getById(colonistId);
     if (!colonist || colonist.health <= 0 || !World.isWalkable(Math.floor(x), Math.floor(y))) return false;
     const job = createJob({ type: "move", target: { x: Math.floor(x), y: Math.floor(y) }, priority: 4, manual: true });
-    if (!Array.isArray(colonist.orderQueue)) colonist.orderQueue = [];
-    colonist.orderQueue.push(job);
-    job.status = "queued";
-    job.assignedTo = colonistId;
-    return true;
+    return enqueueManualJob(colonist,job);
   }
 
   function startNextJob(colonist) {
