@@ -9,7 +9,15 @@ window.Jobs = (() => {
 
   const priorities = {
     harvesting: 3,
+    mining: 2,
     crafting: 3
+  };
+
+  let dispatchTimer = 0;
+
+  const AUTONOMOUS_TARGETS = {
+    harvesting: { resource: "wood", groundType: "wood", target: 60 },
+    mining: { resource: "stone", groundType: "stone", target: 45 }
   };
 
   const WORK_SKILLS = {
@@ -270,7 +278,7 @@ window.Jobs = (() => {
     }
 
     if (
-      job.type === "harvesting" &&
+      (job.type === "harvesting" || job.type === "mining") &&
       job.target
     ) {
       job.target.reserved = false;
@@ -688,7 +696,7 @@ window.Jobs = (() => {
     }
 
     if (
-      job.type === "harvesting" &&
+      (job.type === "harvesting" || job.type === "mining") &&
       job.target
     ) {
       job.target.reserved = false;
@@ -713,6 +721,77 @@ window.Jobs = (() => {
   }
 
   // --------------------------------------------------
+  // ATTRIBUTION AUTONOME DES TÂCHES
+  // --------------------------------------------------
+
+  function getAvailableAmount(resource, groundType) {
+    let amount = window.Resources ? Resources.get(resource) : 0;
+
+    if (window.GroundItems) {
+      for (const item of GroundItems.getAll()) {
+        if (item.type === groundType) amount += item.amount || 0;
+      }
+    }
+
+    return amount;
+  }
+
+  function dispatchAutonomousJobs(colonists) {
+    if (!enabled || !window.World || !window.Colonists) return;
+
+    const idleColonists = colonists.filter(colonist =>
+      colonist.health > 0 &&
+      !colonist.job &&
+      (!colonist.path || colonist.path.length === 0)
+    );
+
+    for (const colonist of idleColonists) {
+      const candidates = [];
+
+      for (const [type, config] of Object.entries(AUTONOMOUS_TARGETS)) {
+        if (priorities[type] <= 0) continue;
+        if (getSkill(colonist, WORK_SKILLS[type] || (type === "mining" ? "mining" : "plants")) <= 0) continue;
+        if (getAvailableAmount(config.resource, config.groundType) >= config.target) continue;
+
+        const targets = type === "harvesting"
+          ? World.getTrees().filter(target => target.alive && target.wood > 0 && !target.reserved)
+          : World.getRocks().filter(target => target.alive && target.stone > 0 && !target.reserved && target.kind !== "iron");
+
+        for (const target of targets) {
+          candidates.push({
+            type,
+            target,
+            score: distance(colonist, target) - priorities[type] * 2
+          });
+        }
+      }
+
+      candidates.sort((a, b) => a.score - b.score);
+
+      // Limite les recherches A* par colon et par cycle.
+      for (const candidate of candidates.slice(0, 8)) {
+        const path = findWorkPath(colonist, candidate.target);
+        if (path === null) continue;
+
+        const job = createJob({
+          type: candidate.type,
+          target: candidate.target,
+          skill: candidate.type === "harvesting" ? "plants" : "mining",
+          priority: priorities[candidate.type],
+          manual: false
+        });
+
+        candidate.target.reserved = true;
+        job.status = "working";
+        job.assignedTo = colonist.id;
+        Colonists.setPath(colonist.id, path);
+        Colonists.assignJob(colonist.id, job);
+        break;
+      }
+    }
+  }
+
+  // --------------------------------------------------
   // MISE À JOUR
   // --------------------------------------------------
 
@@ -732,8 +811,11 @@ window.Jobs = (() => {
 
     const colonists = getColonists();
 
-    // Aucune génération ni attribution automatique.
-    // Seuls les ordres manuels sont exécutés.
+    dispatchTimer -= delta;
+    if (dispatchTimer <= 0) {
+      dispatchAutonomousJobs(colonists);
+      dispatchTimer = 1;
+    }
 
     for (const job of jobs) {
 
@@ -854,7 +936,9 @@ window.Jobs = (() => {
     enabled = true;
 
     priorities.harvesting = 3;
+    priorities.mining = 2;
     priorities.crafting = 3;
+    dispatchTimer = 0;
   }
 
   // --------------------------------------------------

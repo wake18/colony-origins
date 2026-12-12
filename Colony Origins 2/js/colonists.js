@@ -136,6 +136,9 @@ window.Colonists = (() => {
         mood: 100
       },
 
+      // Les besoins évoluent avec le temps de jeu.
+      needUpdateTimer: 0,
+
       health: 100,
 
       state: "idle",
@@ -457,6 +460,81 @@ window.Colonists = (() => {
   }
 
   // =========================================
+  // BESOINS : FAIM, REPOS ET HUMEUR
+  // =========================================
+
+  function tryAutoEat(colonist) {
+    if (
+      colonist.needs.hunger > 35 ||
+      !window.Food ||
+      typeof Food.consume !== "function"
+    ) {
+      return false;
+    }
+
+    // Les repas préparés sont privilégiés, puis les aliments simples.
+    const preferredFoods = ["meals", "cookedMeat", "vegetables", "berries"];
+    for (const food of preferredFoods) {
+      if (Food.getAvailable(food) > 0 && Food.consume(food, 1)) {
+        colonist.needs.hunger = Math.min(100, colonist.needs.hunger + (
+          food === "meals" ? 48 : food === "cookedMeat" ? 38 : 25
+        ));
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  function updateNeeds(colonist, delta) {
+    if (!colonist.needs || colonist.health <= 0 || delta <= 0) return;
+
+    const active = colonist.state === "moving" || colonist.state === "working";
+
+    // La faim augmente continuellement, même pendant le repos.
+    colonist.needs.hunger = Math.max(
+      0,
+      colonist.needs.hunger - delta * 0.018
+    );
+
+    // Un colon actif se fatigue ; un colon inactif récupère.
+    if (active) {
+      colonist.needs.rest = Math.max(
+        0,
+        colonist.needs.rest - delta * 0.014
+      );
+    } else {
+      colonist.needs.rest = Math.min(
+        100,
+        colonist.needs.rest + delta * 0.035
+      );
+    }
+
+    // Manger automatiquement dès que la faim devient préoccupante.
+    tryAutoEat(colonist);
+
+    // La faim et la fatigue pèsent sur l'humeur.
+    const hungerPenalty = Math.max(0, 55 - colonist.needs.hunger) * 0.9;
+    const restPenalty = Math.max(0, 45 - colonist.needs.rest) * 0.75;
+    const healthPenalty = Math.max(0, 70 - colonist.health) * 0.35;
+
+    colonist.needs.mood = Math.max(
+      0,
+      Math.min(100, 100 - hungerPenalty - restPenalty - healthPenalty)
+    );
+
+    // La famine finit par affecter la santé.
+    if (colonist.needs.hunger <= 0) {
+      colonist.health = Math.max(0, colonist.health - delta * 0.08);
+    }
+
+    // L'épuisement extrême ralentit la récupération et dégrade la santé.
+    if (colonist.needs.rest <= 0) {
+      colonist.health = Math.max(0, colonist.health - delta * 0.025);
+    }
+  }
+
+  // =========================================
   // MISE À JOUR
   // =========================================
 
@@ -469,6 +547,14 @@ window.Colonists = (() => {
     );
 
     for (const colonist of colonists) {
+
+      updateNeeds(colonist, delta);
+
+      if (colonist.health <= 0) {
+        colonist.state = "downed";
+        colonist.path = [];
+        continue;
+      }
 
       // Déplacement
       if (colonist.path.length > 0) {

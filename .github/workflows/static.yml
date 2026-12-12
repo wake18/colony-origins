@@ -2,7 +2,7 @@ name: Publish Colony Origins to GitHub Pages
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "develop/rimworld-gameplay-foundation"]
   workflow_dispatch:
 
 permissions:
@@ -24,37 +24,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Restore original V8.8 game build
+      - name: Prepare current Colony Origins game
         run: |
           set -e
-          ZIP_FILE="./Colony_Origins_V8_8_GitHub_Import.zip"
-          if [ ! -f "$ZIP_FILE" ]; then
-            echo "Archive V8.8 introuvable : $ZIP_FILE"
-            exit 1
-          fi
-          mkdir -p extracted site
-          unzip -q "$ZIP_FILE" -d extracted
-          INDEX_FILE="$(find extracted -type f -iname 'index.html' | head -n 1)"
-          if [ -z "$INDEX_FILE" ]; then
-            echo "Aucun index.html trouvé dans l'archive V8.8."
-            exit 1
-          fi
-          GAME_ROOT="$(dirname "$INDEX_FILE")"
-          cp -R "$GAME_ROOT"/. site/
+          mkdir -p site
+          cp -R "./Colony Origins 2"/. site/
           test -f site/index.html
-          test -f site/js/world.js
-          test -f site/js/pixelart.js
-          # Appliquer les fichiers de jeu corrigés sur l'archive V8.8,
-          # sans remplacer les autres graphismes ou ressources d'origine.
-          cp "./Colony Origins 2/js/pixelart.js" site/js/pixelart.js
-          cp "./Colony Origins 2/js/world.js" site/js/world.js
-          cp "./Colony Origins 2/js/renderer.js" site/js/renderer.js
-          mkdir -p site/assets/nature/tiles
-          cp "./Colony Origins 2/assets/nature/tiles"/*.png site/assets/nature/tiles/
-          test -s site/js/pixelart.js
-          test -s site/assets/nature/tiles/water_0.png
-          echo "Archive V8.8 + moteur d'eau modulaire corrigé."
-
+          test -f site/style.css
+          test -f site/js/game.js
+          test -d site/assets
+          echo "Version de développement Colony Origins prête pour publication."
+          
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
