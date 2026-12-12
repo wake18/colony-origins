@@ -245,6 +245,24 @@ window.Game = (() => {
         return;
       }
 
+      if (commandMode === "designateTrees" || commandMode === "designateRocks") {
+        const type = commandMode === "designateTrees" ? "harvesting" : "mining";
+        const target = type === "harvesting"
+          ? World.getTrees().find(t => t.x === Math.floor(tileX) && t.y === Math.floor(tileY) && t.alive && t.wood > 0)
+          : World.getRocks().find(r => r.x === Math.floor(tileX) && r.y === Math.floor(tileY) && r.alive && (r.stone > 0 || r.ironOre > 0));
+        if (!target) {
+          if (window.ColonyUI && document.getElementById("workMessage")) document.getElementById("workMessage").textContent = "Aucune ressource valide sur cette case.";
+          return;
+        }
+        const ok = Jobs.designate(type, target.id);
+        if (window.ColonyUI && document.getElementById("workMessage")) {
+          document.getElementById("workMessage").textContent = ok
+            ? "Désignation ajoutée. Les colons la prendront selon leurs priorités."
+            : "Impossible de désigner cette ressource (déjà réservée, inaccessible ou aucun colon qualifié).";
+        }
+        return;
+      }
+
       // 3. Traiter l'ordre de coupe
 
       if (commandMode === "harvest") {
@@ -328,6 +346,7 @@ window.Game = (() => {
       // Création des trois fondateurs avec leurs races choisies.
 
       Colonists.initialize(colonistConfig);
+      if (window.Work) Work.initialize();
 
       Animals.initialize();
 
