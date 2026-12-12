@@ -278,7 +278,7 @@ window.Jobs = (() => {
     }
 
     if (
-      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting") &&
+      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting" || job.type === "hauling") &&
       job.target
     ) {
       job.target.reserved = false;
@@ -350,7 +350,8 @@ window.Jobs = (() => {
     if (!window.Work) return;
     const pending = jobs.filter(j => j.designated && j.status === "available").sort((a,b)=>a.createdAt-b.createdAt);
     for (const job of pending) {
-      const taskId = job.type === "harvesting" ? "plants" : "mining";
+      const taskId = job.type === "harvesting" ? "plants" : job.type === "mining" ? "mining" : job.type === "building" ? "construction" : null;
+      if (!taskId) continue;
       const colonist = Work.chooseColonist(taskId, job.target);
       if (!colonist) continue;
       const path = findWorkPath(colonist, job.target);
@@ -566,6 +567,43 @@ window.Jobs = (() => {
     }
   }
 
+  function orderBuild(colonistId, blueprintId) {
+    if (!window.Construction || !window.Colonists) return false;
+    const colonist = Colonists.getById(colonistId);
+    const blueprint = Construction.getBlueprintById(blueprintId);
+    if (!colonist || colonist.health <= 0 || !blueprint || blueprint.reserved || getSkill(colonist,"construction") <= 0) return false;
+    if (findWorkPath(colonist,blueprint) === null) return false;
+    const liveBlueprint = Construction.getBlueprints().find(b=>b.id===blueprintId);
+    if (liveBlueprint) liveBlueprint.reserved = true;
+    const job = createJob({type:"building",target:blueprint,blueprintId,skill:"construction",priority:4,manual:true});
+    if (assignManualJob(colonistId,job,blueprint)) return true;
+    Construction.removeBlueprint(blueprintId);
+    jobs=jobs.filter(item=>item!==job);
+    return false;
+  }
+
+  function designateBuild(blueprintId) {
+    if (!window.Construction || !window.Work) return false;
+    const blueprint=Construction.getBlueprintById(blueprintId);
+    if(!blueprint || blueprint.reserved || !Colonists.getAll().some(c=>Work.canDo(c,"construction")))return false;
+    const job=createJob({type:"building",target:blueprint,blueprintId,skill:"construction",priority:2,manual:false,designated:true});
+    job.status="available"; job.assignedTo=null;
+    return true;
+  }
+
+  function updateBuilding(job,colonist,dt,speed) {
+    const blueprint=Construction.getBlueprintById(job.blueprintId);
+    if(!blueprint){completeJob(job);return;}
+    if(!isNearTarget(colonist,blueprint))return;
+    if(!Resources.canAfford(blueprint.cost))return;
+    job.progress += dt*speed*Math.max(1,getSkill(colonist,"construction"));
+    if(job.progress >= (blueprint.workRequired||4)) {
+      const building=Construction.completeBlueprint(job.blueprintId);
+      if(building) completeJob(job);
+      else releaseJob(job);
+    }
+  }
+
   // --------------------------------------------------
   // ORDRE : FABRIQUER
   // --------------------------------------------------
@@ -653,7 +691,7 @@ window.Jobs = (() => {
     }
 
     if (
-      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting") &&
+      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting" || job.type === "hauling") &&
       job.target
     ) {
       job.target.reserved = false;
@@ -1013,6 +1051,10 @@ window.Jobs = (() => {
         updateHauling(job, colonist, delta, gameSpeed);
       }
 
+      if (job.type === "building") {
+        updateBuilding(job, colonist, delta, gameSpeed);
+      }
+
       if (job.type === "crafting") {
 
         updateCrafting(
@@ -1127,6 +1169,8 @@ window.Jobs = (() => {
     orderMining,
     orderHunt,
     orderHaul,
+    orderBuild,
+    designateBuild,
     orderMove,
     designate,
     orderCrafting,
