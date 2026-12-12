@@ -43,6 +43,7 @@ function tick(count, dt=0.05) {
     Raiders.update(dt,1,i*dt);
     Social.update(dt,1);
     Food.update(dt,1);
+  Farming.update(dt,1);
   }
 }
 function nearestTree() {
@@ -101,6 +102,16 @@ reset();
   tick(1500);
   assert.equal(Crafting.getOrder(order.id).status,"completed");
   assert.equal(Food.getAvailable("meals"),mealsBefore+2);
+}
+
+reset();
+{
+  Resources.add("wood",10);
+  const plot=Construction.place("farmPlot",103,100);
+  assert.ok(plot);
+  tick(3700);
+  assert.ok(Food.getAvailable("vegetables")>=6);
+  assert.ok(plot.growth<100);
 }
 
 reset();
