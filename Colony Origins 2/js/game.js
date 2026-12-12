@@ -426,6 +426,7 @@ window.Game = (() => {
       window.addEventListener("resize", resize);
 
       gameTime = 0;
+      updateClockUI();
       gameSpeed = 1;
       lastFrame = 0;
       paused = false;
@@ -450,6 +451,22 @@ window.Game = (() => {
     }
   }
 
+  function updateClockUI() {
+    const day = Math.floor(gameTime / 60) + 1;
+    const seasons = [
+      { name:"Printemps", icon:"🌱", temperature:16 },
+      { name:"Été", icon:"☀️", temperature:27 },
+      { name:"Automne", icon:"🍂", temperature:11 },
+      { name:"Hiver", icon:"❄️", temperature:-3 }
+    ];
+    const season = seasons[Math.floor((day-1)/15)%4];
+    const dayElement = document.getElementById("dayInfo");
+    const seasonElement = document.getElementById("seasonInfo");
+    if (dayElement) dayElement.textContent = "Jour " + day;
+    if (seasonElement) seasonElement.textContent = season.icon + " " + season.name;
+    if (window.Food) Food.setAmbientTemperature(season.temperature);
+  }
+
   // BOUCLE PRINCIPALE
 
   function loop(timestamp) {
@@ -470,6 +487,7 @@ window.Game = (() => {
     if (!paused) {
 
       gameTime += realDelta * gameSpeed;
+      updateClockUI();
 
       Colonists.update(realDelta, gameSpeed);
       Animals.update(realDelta, gameSpeed);
