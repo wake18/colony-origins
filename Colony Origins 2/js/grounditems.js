@@ -43,7 +43,7 @@ window.GroundItems = (() => {
   function reset() { items = []; nextId = 1; }
   function seedStartingSupplies() {
     add("wood", 35, 99, 101); add("stone", 24, 102, 99);
-    add("ironOre", 12, 97, 102); add("berries", 18, 103, 101); add("meals", 6, 102, 102);
+    add("ironOre", 12, 97, 102); add("berries", 18, 103, 101); add("meals", 6, 102, 102); add("medicine", 3, 98, 103);
     add("weapon", 1, 101, 103, { name: "Lance de fortune" });
     add("weapon", 1, 100, 103, { name: "Arc rudimentaire" });
   }
