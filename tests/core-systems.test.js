@@ -9,7 +9,7 @@ context.window = context;
 const modules = [
   "world.js","colonists.js","resources.js","animals.js","raiders.js",
   "work.js","social.js","jobs.js","crafting.js","construction.js","farming.js",
-  "food.js","storage.js","grounditems.js"
+  "food.js","storage.js","grounditems.js","farming.js"
 ];
 for (const file of modules) {
   const source = fs.readFileSync(path.join(root, file), "utf8");
