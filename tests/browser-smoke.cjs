@@ -62,6 +62,10 @@ const { chromium } = require("playwright");
     assert.equal(await page.locator("#workPanel").isVisible(), true);
     await page.locator("#loadButton").click();
     await page.waitForFunction(value => Resources.get("wood") === value, savedWood, { timeout: 10000 });
+    await page.locator('[data-menu="work"]').click();
+    assert.equal(await page.locator("#workPanel").isVisible(), true);
+    await page.evaluate(() => Game.load());
+    await page.waitForFunction(() => Game.isRunning());
     assert.equal(await page.locator("#workPanel").isVisible(), false);
     assert.equal(await page.evaluate(() => Game.isRunning()), true);
 
