@@ -41,6 +41,7 @@
       <section class="race-details" id="raceDetails"></section>
 
       <button id="startColonyButton" class="start-colony-button">COMMENCER L’AVENTURE</button>
+      <button id="continueColonyButton" class="start-colony-button" style="display:none">CONTINUER LA COLONIE</button>
       <p class="new-game-footnote">Tu peux mélanger les races comme tu le souhaites.</p>
     </div>
   </section>
@@ -138,6 +139,8 @@
     <button id="speed1">1x</button>
     <button id="speed2">2x</button>
     <button id="speed3">3x</button>
+    <button id="saveButton">💾</button>
+    <button id="loadButton">↩</button>
   </footer>
 
   <div id="loading">Initialisation de la colonie...</div>
@@ -198,6 +201,9 @@ window.addEventListener("load", function() {
   // CRÉATION DE LA COLONIE
   const newGameScreen = document.getElementById("newGameScreen");
   const startButton = document.getElementById("startColonyButton");
+  const continueButton = document.getElementById("continueColonyButton");
+  const saveButton = document.getElementById("saveButton");
+  const loadButton = document.getElementById("loadButton");
   const founderNames = ["Alex", "Morgan", "Sam"];
   const portraitPath = "assets/portrait/";
 
@@ -416,6 +422,35 @@ window.addEventListener("load", function() {
   }, { passive: true });
 
   renderFounderCarousel();
+
+  continueButton.style.display = Game.hasSave() ? "block" : "none";
+  loadButton.disabled = !Game.hasSave();
+
+  continueButton.addEventListener("click", function() {
+    continueButton.disabled = true;
+    loading.textContent = "Chargement de la colonie...";
+    loading.style.display = "flex";
+    if (Game.load()) {
+      newGameScreen.style.display = "none";
+      loading.style.display = "none";
+      loadButton.disabled = false;
+    } else {
+      loading.textContent = "Impossible de charger la sauvegarde.";
+      continueButton.disabled = false;
+    }
+  });
+
+  saveButton.addEventListener("click", function() {
+    const ok = Game.save();
+    message.textContent = ok ? "Colonie sauvegardée." : "Échec de la sauvegarde : espace de stockage indisponible.";
+    loadButton.disabled = !Game.hasSave();
+  });
+
+  loadButton.addEventListener("click", function() {
+    if (!Game.hasSave()) { message.textContent = "Aucune sauvegarde disponible."; return; }
+    if (Game.load()) message.textContent = "Sauvegarde chargée.";
+    else message.textContent = "Impossible de charger la sauvegarde.";
+  });
 
   startButton.addEventListener("click", function() {
     if (!window.Game || typeof Game.initialize !== "function") {
