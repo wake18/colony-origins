@@ -94,12 +94,13 @@ reset();
   assert.equal(Jobs.designateBuild(plan.id),true);
   tick(1000);
   assert.equal(Construction.hasWorkstation("stove"),true);
+  const mealsBefore=Food.getAvailable("meals");
   Food.add("rawMeat",10);
   const order=Crafting.addOrder("simpleMeal",1);
   for (const colonist of Colonists.getAll()) colonist.needs.hunger = 1000;
   tick(1500);
   assert.equal(Crafting.getOrder(order.id).status,"completed");
-  assert.equal(Food.getAvailable("meals"),2);
+  assert.equal(Food.getAvailable("meals"),mealsBefore+2);
 }
 
 reset();
