@@ -8,7 +8,7 @@ const context = vm.createContext({ console, Math });
 context.window = context;
 const modules = [
   "world.js","colonists.js","resources.js","animals.js","raiders.js",
-  "work.js","social.js","jobs.js","crafting.js","construction.js",
+  "work.js","social.js","jobs.js","crafting.js","construction.js","farming.js",
   "food.js","storage.js","grounditems.js"
 ];
 for (const file of modules) {
