@@ -267,6 +267,11 @@ window.Jobs = (() => {
 
     const previousColonistId = job.assignedTo;
 
+    if (job.type === "hauling" && job.haulAmount > 0 && window.GroundItems && colonist) {
+      GroundItems.add(job.haulType,job.haulAmount,Math.floor(colonist.x),Math.floor(colonist.y));
+      job.haulAmount = 0;
+    }
+
     if (
       job.type === "crafting" &&
       window.Crafting
@@ -509,6 +514,51 @@ window.Jobs = (() => {
       }
       if (!animal.alive && window.Food) {
         Food.butcher(animal.id);
+        completeJob(job);
+      }
+    }
+  }
+
+  function orderHaul(colonistId, itemId) {
+    if (!window.GroundItems || !window.Resources || !window.Colonists) return false;
+    const colonist = Colonists.getById(colonistId);
+    const item = GroundItems.getAll().find(entry => entry.id === itemId);
+    if (!colonist || colonist.health <= 0 || !item || item.reserved || !Resources.exists(item.type)) return false;
+    if (findWorkPath(colonist, item) === null) return false;
+    const job = createJob({ type:"hauling", target:item, skill:null, priority:4, manual:true, haulStage:"pickup" });
+    item.reserved = true;
+    if (assignManualJob(colonistId,job,item)) return true;
+    item.reserved = false;
+    jobs = jobs.filter(entry=>entry!==job);
+    return false;
+  }
+
+  function updateHauling(job, colonist, dt, speed) {
+    if (!window.Resources || !window.GroundItems) { releaseJob(job); return; }
+    if (job.haulStage === "pickup") {
+      const item = GroundItems.getAll().find(entry => entry.id === job.target.id);
+      if (!item) { releaseJob(job); return; }
+      if (!isNearTarget(colonist,item)) return;
+      job.haulType = item.type;
+      job.haulAmount = item.amount;
+      const taken = GroundItems.take(item.id,item.amount);
+      if (taken <= 0) { releaseJob(job); return; }
+      job.haulAmount = taken;
+      job.haulStage = "deliver";
+      job.target = { x:100, y:100 };
+      const path = findPath(colonist.x,colonist.y,100,100);
+      if (path === null) { GroundItems.add(job.haulType,job.haulAmount,Math.floor(colonist.x),Math.floor(colonist.y)); job.haulAmount=0; releaseJob(job); return; }
+      Colonists.setPath(colonist.id,path);
+      Colonists.assignJob(colonist.id,job);
+      return;
+    }
+    if (job.haulStage === "deliver" && (!colonist.path || colonist.path.length===0)) {
+      if (Resources.add(job.haulType,job.haulAmount)) {
+        job.haulAmount=0;
+        completeJob(job);
+      } else {
+        GroundItems.add(job.haulType,job.haulAmount,Math.floor(colonist.x),Math.floor(colonist.y));
+        job.haulAmount=0;
         completeJob(job);
       }
     }
@@ -950,6 +1000,10 @@ window.Jobs = (() => {
         updateHunting(job, colonist, delta, gameSpeed);
       }
 
+      if (job.type === "hauling") {
+        updateHauling(job, colonist, delta, gameSpeed);
+      }
+
       if (job.type === "crafting") {
 
         updateCrafting(
@@ -1063,6 +1117,7 @@ window.Jobs = (() => {
     orderHarvest,
     orderMining,
     orderHunt,
+    orderHaul,
     orderMove,
     designate,
     orderCrafting,
