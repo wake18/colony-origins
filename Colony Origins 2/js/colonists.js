@@ -138,8 +138,6 @@ window.Colonists = (() => {
       },
 
       relationships: {},
-      socialCooldown: 0,
-      lastSocialInteraction: null,
 
       workPriorities: {
         construction: (Number(skills.construction) || 0) > 0 ? 3 : 0,
@@ -575,56 +573,6 @@ window.Colonists = (() => {
     }
   }
 
-  function updateSocialInteractions(delta) {
-    if (delta <= 0) return;
-    for (const colonist of colonists) {
-      colonist.socialCooldown = Math.max(0, (colonist.socialCooldown || 0) - delta);
-      if (
-        colonist.health <= 0 ||
-        colonist.state === "sleeping" ||
-        colonist.state === "downed" ||
-        colonist.job ||
-        (colonist.path && colonist.path.length) ||
-        (Array.isArray(colonist.orderQueue) && colonist.orderQueue.length) ||
-        colonist.socialCooldown > 0 ||
-        colonist.needs.social > 70
-      ) continue;
-
-      const partner = colonists
-        .filter(other =>
-          other !== colonist &&
-          other.health > 0 &&
-          other.state !== "sleeping" &&
-          other.state !== "downed" &&
-          !other.job &&
-          (!other.path || other.path.length === 0) &&
-          (!Array.isArray(other.orderQueue) || other.orderQueue.length === 0) &&
-          (other.socialCooldown || 0) <= 0 &&
-          Math.hypot(other.x-colonist.x,other.y-colonist.y) <= 4.5
-        )
-        .sort((a,b) =>
-          Math.hypot(a.x-colonist.x,a.y-colonist.y) -
-          Math.hypot(b.x-colonist.x,b.y-colonist.y)
-        )[0];
-
-      if (!partner) continue;
-
-      const previous = Number(colonist.relationships[partner.id]) || 0;
-      const positive = Math.random() < 0.85;
-      const next = Math.max(-100, Math.min(100, previous + (positive ? 2 : -1)));
-      colonist.relationships[partner.id] = next;
-      partner.relationships[colonist.id] = next;
-      colonist.needs.social = Math.min(100, colonist.needs.social + 22);
-      partner.needs.social = Math.min(100, partner.needs.social + 16);
-      colonist.needs.recreation = Math.min(100, colonist.needs.recreation + 5);
-      partner.needs.recreation = Math.min(100, partner.needs.recreation + 4);
-      colonist.socialCooldown = 24;
-      partner.socialCooldown = 24;
-      colonist.lastSocialInteraction = partner.id;
-      partner.lastSocialInteraction = colonist.id;
-    }
-  }
-
   // =========================================
   // MISE À JOUR
   // =========================================
@@ -738,8 +686,6 @@ window.Colonists = (() => {
         colonist.state = "idle";
       }
     }
-
-    updateSocialInteractions(delta);
   }
 
   // =========================================
