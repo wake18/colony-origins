@@ -91,7 +91,7 @@ reset();
   const plan=Construction.plan("campfire",104,100);
   assert.ok(plan);
   assert.equal(Jobs.designateBuild(plan.id),true);
-  tick(15000);
+  tick(1000);
   assert.equal(Construction.hasWorkstation("stove"),true);
   Food.add("rawMeat",10);
   const order=Crafting.addOrder("simpleMeal",1);
