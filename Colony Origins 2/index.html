@@ -65,7 +65,7 @@
     <section id="workPanel" aria-label="Priorités de travail">
       <div class="craftingHeader"><div><strong>📋 Priorités de travail</strong><small>1 = priorité maximale · 4 = faible · 0 = désactivé</small></div><button id="closeWorkPanel">✕</button></div>
       <div id="workPriorityTable"></div>
-      <div class="workDesignations"><strong>Désignations de travail</strong><p>Marque des arbres ou des rochers : les colons disponibles les traiteront selon leurs priorités.</p><button id="designateTrees">🪓 Marquer les arbres</button><button id="designateRocks">⛏️ Marquer les rochers</button></div>
+      <div class="workDesignations"><strong>Désignations de travail</strong><p>Marque des arbres ou des rochers : les colons disponibles les traiteront selon leurs priorités.</p><button id="designateTrees">🪓 Marquer les arbres</button><button id="designateRocks">⛏️ Marquer les rochers</button><button id="designateAnimals">🏹 Marquer les animaux</button></div>
       <div id="workMessage" role="status"></div>
     </section>
 
@@ -862,6 +862,12 @@ window.addEventListener("load", function() {
   document.getElementById("designateTrees").addEventListener("click", function() {
     ColonyUI.commandMode = "designateTrees";
     workMessage.textContent = "Clique sur chaque arbre à désigner. Rouvre Travail pour terminer."; 
+  });
+  document.getElementById("designateAnimals").addEventListener("click", function() {
+    ColonyUI.commandMode = "designateHunt";
+    ColonyUI.workOpen = false;
+    workPanel.classList.remove("visible");
+    workMessage.textContent = "Clique sur les animaux à désigner pour la chasse.";
   });
   document.getElementById("designateRocks").addEventListener("click", function() {
     ColonyUI.commandMode = "designateRocks";
