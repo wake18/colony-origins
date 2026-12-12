@@ -610,6 +610,7 @@ window.Game = (() => {
       const state = {
         version: 1,
         gameTime,
+        gameSpeed,
         world: World.getState(),
         colonists: Colonists.getState(),
         resources: Resources.getAll(),
@@ -659,6 +660,7 @@ window.Game = (() => {
     Jobs.reset();
     if(state.jobs)Jobs.restoreState(state.jobs);
     gameTime=Math.max(0,Number(state.gameTime)||0);
+    gameSpeed=Math.max(0.25,Math.min(3,Number(state.gameSpeed)||1));
     updateClockUI();
     lastFrame=0;
     Renderer.init(canvas,Camera);
