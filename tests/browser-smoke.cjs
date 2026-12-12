@@ -44,6 +44,11 @@ const { chromium } = require("playwright");
     await page.locator("#workPriorityTable select").first().selectOption("0");
     await page.locator("#closeWorkPanel").click();
 
+    await page.locator('[data-menu="research"]').click();
+    assert.equal(await page.locator("#researchPanel").isVisible(), true);
+    assert.ok(await page.locator("#researchTechList .researchTechRow").count() >= 4);
+    await page.locator("#closeResearchPanel").click();
+
     await page.locator('[data-menu="construction"]').click();
     assert.equal(await page.locator("#constructionPanel").isVisible(), true);
     assert.ok(await page.locator(".buildingChoice").count() > 0);
