@@ -8,8 +8,7 @@ window.Work = (() => {
     { id:"plants", label:"Plantes", skill:"plants" },
     { id:"crafting", label:"Artisanat", skill:"crafting" },
     { id:"cooking", label:"Cuisine", skill:"cooking" },
-    { id:"cleaning", label:"Nettoyage", skill:null }
-  ];
+      ];
   function ensure(c) {
     if (!c) return null;
     if (!c.workPriorities || typeof c.workPriorities !== "object") c.workPriorities = {};
@@ -27,7 +26,7 @@ window.Work = (() => {
     ensure(c)[taskId]=n; return true;
   }
   function canDo(c,id){
-    const t=TASKS.find(x=>x.id===id); if(!t||!c||c.health<=0)return false;
+    const t=TASKS.find(x=>x.id===id); if(!t||!c||c.health<=0||c.state==="sleeping"||c.state==="downed")return false;
     if(ensure(c)[id]===0)return false;
     return !t.skill||(Number((c.skills||{})[t.skill])||0)>0;
   }
