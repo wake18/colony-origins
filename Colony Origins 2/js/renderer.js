@@ -1010,6 +1010,21 @@ window.Renderer = (() => {
         }
       }
     }
+
+    if (window.ColonyStorage) {
+      for (const zone of ColonyStorage.getAll()) {
+        if (!zone.enabled || zone.x > right || zone.x+zone.width < left || zone.y > bottom || zone.y+zone.height < top) continue;
+        ctx.save();
+        ctx.fillStyle = zone.type === "freezer" ? "rgba(110,190,230,0.16)" : zone.type === "refrigerator" ? "rgba(90,170,190,0.15)" : "rgba(220,190,120,0.12)";
+        ctx.strokeStyle = zone.type === "freezer" ? "#8bd5ee" : zone.type === "refrigerator" ? "#7ac5d1" : "#d6bb7c";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6,4]);
+        ctx.fillRect(zone.x*TILE,zone.y*TILE,zone.width*TILE,zone.height*TILE);
+        ctx.strokeRect(zone.x*TILE,zone.y*TILE,zone.width*TILE,zone.height*TILE);
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+    }
   }
   // =========================================
   // ARBRES
