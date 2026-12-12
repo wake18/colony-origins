@@ -57,6 +57,11 @@
   <main id="game-area">
     <canvas id="world"></canvas>
 
+    <section id="constructionPanel" aria-label="Construction">
+      <div class="craftingHeader"><div><strong>🏠 Plans de construction</strong><small>Choisis un bâtiment, puis clique sur une case libre.</small></div><button id="closeConstructionPanel">✕</button></div>
+      <div id="buildingChoices" class="buildingChoices"></div>
+      <div id="constructionMessage" role="status">Les plans nécessitent des matériaux disponibles dans le stock de la colonie.</div>
+    </section>
     <section id="workPanel" aria-label="Priorités de travail">
       <div class="craftingHeader"><div><strong>📋 Priorités de travail</strong><small>1 = priorité maximale · 4 = faible · 0 = désactivé</small></div><button id="closeWorkPanel">✕</button></div>
       <div id="workPriorityTable"></div>
@@ -155,12 +160,17 @@ window.addEventListener("load", function() {
   const workPanel = document.getElementById("workPanel");
   const workPriorityTable = document.getElementById("workPriorityTable");
   const workMessage = document.getElementById("workMessage");
+  const constructionPanel = document.getElementById("constructionPanel");
+  const buildingChoices = document.getElementById("buildingChoices");
+  const constructionMessage = document.getElementById("constructionMessage");
 
   window.ColonyUI = {
     commandMode: null,
     panelDismissed: false,
     craftingOpen: false,
-    workOpen: false
+    workOpen: false,
+    constructionOpen: false,
+    buildType: null
   };
 
   panel.classList.remove("visible");
@@ -431,6 +441,7 @@ window.addEventListener("load", function() {
     if (
       ColonyUI.craftingOpen ||
       ColonyUI.workOpen ||
+      ColonyUI.constructionOpen ||
       !colonist ||
       ColonyUI.panelDismissed ||
       ColonyUI.commandMode === "harvest"
@@ -463,6 +474,44 @@ window.addEventListener("load", function() {
       "Plantes " + (skills.plants || 0) +
       " · Artisanat " + (skills.crafting || 0) +
       " · Cuisine " + (skills.cooking || 0);
+  }
+
+  function openConstructionPanel() {
+    ColonyUI.constructionOpen = true;
+    ColonyUI.workOpen = false;
+    ColonyUI.craftingOpen = false;
+    ColonyUI.commandMode = null;
+    hidePanel();
+    workPanel.classList.remove("visible");
+    craftingPanel.classList.remove("visible");
+    constructionPanel.classList.add("visible");
+    renderBuildingChoices();
+  }
+
+  function closeConstructionPanel() {
+    ColonyUI.constructionOpen = false;
+    constructionPanel.classList.remove("visible");
+    refreshPanel();
+  }
+
+  function renderBuildingChoices() {
+    buildingChoices.replaceChildren();
+    Construction.getDefinitions().forEach(definition => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "buildingChoice";
+      button.innerHTML = "<strong>" + definition.name + "</strong><small>" +
+        Object.entries(definition.cost).map(([key,value]) => key + " × " + value).join(" · ") +
+        "</small>";
+      button.addEventListener("click", () => {
+        ColonyUI.buildType = definition.id;
+        ColonyUI.commandMode = "placeBlueprint";
+        ColonyUI.constructionOpen = false;
+        constructionPanel.classList.remove("visible");
+        constructionMessage.textContent = "Clique sur une case libre pour placer le plan de " + definition.name + ".";
+      });
+      buildingChoices.appendChild(button);
+    });
   }
 
   function renderWorkPriorities() {
@@ -801,6 +850,8 @@ window.addEventListener("load", function() {
 
   document.getElementById("closeWorkPanel")
     .addEventListener("click", closeWorkPanel);
+  document.getElementById("closeConstructionPanel")
+    .addEventListener("click", closeConstructionPanel);
 
   document.getElementById("designateTrees").addEventListener("click", function() {
     ColonyUI.commandMode = "designateTrees";
@@ -909,6 +960,10 @@ window.addEventListener("load", function() {
       }
       if (menu === "work") {
         openWorkPanel();
+        return;
+      }
+      if (menu === "construction") {
+        openConstructionPanel();
         return;
       }
 
