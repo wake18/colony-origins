@@ -226,6 +226,10 @@ window.Crafting = (() => {
     if (!Resources.canAfford(recipe.ingredients)) {
       return false;
     }
+    for (const [ingredient, amount] of Object.entries(recipe.ingredients)) {
+      if (window.Food && Food.definitions && Food.definitions[ingredient] &&
+          Food.getAvailable(ingredient) < amount) return false;
+    }
 
     for (const [ingredient, amount] of Object.entries(recipe.ingredients)) {
       const isFood = window.Food && Food.definitions && Food.definitions[ingredient];
