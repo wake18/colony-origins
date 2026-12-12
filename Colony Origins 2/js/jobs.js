@@ -1304,7 +1304,7 @@ window.Jobs = (() => {
   function getState() {
     const manualOrders=[];
     for(const colonist of getColonists()){
-      if(colonist.job&&colonist.job.manual)manualOrders.push(describeManualOrder(colonist.id,colonist.job));
+      if(colonist.job&&(colonist.job.manual||(colonist.job.type==="hauling"&&colonist.job.haulStage==="deliver")))manualOrders.push(describeManualOrder(colonist.id,colonist.job));
       for(const queued of (colonist.orderQueue||[]))if(queued.manual)manualOrders.push(describeManualOrder(colonist.id,queued));
     }
     const designations=jobs.filter(job=>job.designated&&job.status!=="cancelled").map(job=>({
