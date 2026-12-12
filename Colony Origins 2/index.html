@@ -65,7 +65,7 @@
     <section id="researchPanel" aria-label="Recherche technologique">
       <div class="craftingHeader"><div><strong>🔬 Recherche technologique</strong><small>Choisis un projet ; un colon qualifié travaillera à la table de recherche.</small></div><button id="closeResearchPanel">✕</button></div>
       <div id="researchStatus"></div>
-      <div id="researchProjects"></div>
+      <div id="researchTechList"></div>
     </section>
     <section id="wildlifePanel" aria-label="Faune et menaces">
       <div class="craftingHeader"><div><strong>🐾 Faune et menaces</strong><small>Population animale et état des raids.</small></div><button id="closeWildlifePanel">✕</button></div>
@@ -214,7 +214,7 @@ window.addEventListener("load", function() {
   const wildlifeList = document.getElementById("wildlifeList");
   const researchPanel = document.getElementById("researchPanel");
   const researchStatus = document.getElementById("researchStatus");
-  const researchProjects = document.getElementById("researchProjects");
+  const researchProjects = document.getElementById("researchTechList");
 
   window.ColonyUI = {
     commandMode: null,
@@ -612,7 +612,7 @@ window.addEventListener("load", function() {
         : "Table de recherche disponible · aucun projet sélectionné.";
     technologies.forEach(tech=>{
       const card=document.createElement("article");
-      card.className="researchCard";
+      card.className="researchTechRow researchCard";
       const title=document.createElement("strong");title.textContent=tech.name;
       const description=document.createElement("small");description.textContent=tech.description;
       const progress=document.createElement("div");progress.className="researchProgress";
