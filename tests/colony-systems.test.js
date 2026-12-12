@@ -97,7 +97,7 @@ test("les commandes de fabrication sont prises selon les priorités et exécuté
   const game = createGame();
   game.Resources.add("wood", 40);
   game.Resources.add("stone", 40);
-  game.Resources.add("rawMeat", 20);
+  game.Food.add("rawMeat", 20);
   assert.ok(game.Construction.place("campfire", 103, 100));
   game.Crafting.addOrder("simpleMeal", 2);
   tick(game, 1000);
