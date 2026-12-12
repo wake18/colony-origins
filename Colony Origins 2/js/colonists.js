@@ -348,6 +348,18 @@ window.Colonists = (() => {
     return colonists;
   }
 
+  function getState() {
+    return { colonists: colonists.map(c => ({ ...c, job:null, orderQueue:[], path:[] })), selectedId, nextId };
+  }
+
+  function restore(state) {
+    if (!state || !Array.isArray(state.colonists)) return false;
+    colonists=state.colonists.map(c=>({ ...c, job:null, orderQueue:[], path:[], state:c.health<=0?"downed":"idle" }));
+    nextId=Number(state.nextId)||colonists.reduce((m,c)=>Math.max(m,c.id||0),0)+1;
+    selectedId=colonists.some(c=>c.id===state.selectedId)?state.selectedId:null;
+    return true;
+  }
+
   function getById(id) {
     return colonists.find(c => c.id === id) || null;
   }
@@ -751,6 +763,8 @@ window.Colonists = (() => {
     getRaces,
 
     getAll,
+    getState,
+    restore,
     getById,
     getSelected,
 
