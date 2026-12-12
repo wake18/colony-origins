@@ -528,7 +528,6 @@ window.addEventListener("load", function() {
     document.getElementById("colonistRest").textContent = Math.round(colonist.needs.rest) + "%";
     document.getElementById("colonistSocial").textContent = Math.round(colonist.needs.social) + "%";
     document.getElementById("colonistMood").textContent = Math.round(colonist.needs.mood) + "%";
-    document.getElementById("colonistSocial").textContent = Math.round(colonist.needs.social) + "%";
     const relations = window.Social ? Social.getRelationships(colonist.id) : [];
     document.getElementById("colonistRelations").textContent = relations.length ? relations[0].name + " (" + Math.round(relations[0].value) + ")" : "—";
 
