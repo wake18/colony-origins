@@ -140,32 +140,39 @@ window.PixelArt = (() => {
     const ox = x * TILE, oy = y * TILE;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    const draw = (name) => {
+
+    // Les PNG ont été extraits à une échelle proche de 3x :
+    // on conserve leur ratio au lieu de les écraser dans un carré 40x40.
+    const drawAt = (name, anchorX = .5, anchorY = .5, scale = 1 / 3) => {
       const img = sprite("tiles/" + name + ".png");
       if (!img) return false;
-      ctx.drawImage(img, ox, oy, TILE, TILE);
+      const w = img.naturalWidth * scale;
+      const h = img.naturalHeight * scale;
+      ctx.drawImage(img, ox + TILE * anchorX - w * anchorX,
+        oy + TILE * anchorY - h * anchorY, w, h);
       return true;
     };
 
-    // Les coins sont dessinés en premier pour assurer des raccords propres.
-    if (edge.top && edge.left) draw("shore_top_left");
-    if (edge.top && edge.right) draw("shore_top_right");
-    if (edge.bottom && edge.left) draw("shore_bottom_left");
-    if (edge.bottom && edge.right) draw("shore_bottom_right");
+    // Les côtés sont orientés par leur sprite dédié et restent à leur taille réelle.
+    if (edge.top) drawAt("shore_top", .5, 0);
+    if (edge.right) drawAt("shore_right", 1, .5);
+    if (edge.bottom) drawAt("shore_bottom", .5, 1);
+    if (edge.left) drawAt("shore_left", 0, .5);
 
-    // Les côtés utilisent les sprites roche/terre/écume fournis.
-    if (edge.top) draw("shore_top");
-    if (edge.right) draw("shore_right");
-    if (edge.bottom) draw("shore_bottom");
-    if (edge.left) draw("shore_left");
+    // Les coins sont dessinés en dernier pour ne pas être masqués par les côtés.
+    if (edge.top && edge.left) drawAt("shore_top_left", 0, 0);
+    if (edge.top && edge.right) drawAt("shore_top_right", 1, 0);
+    if (edge.bottom && edge.left) drawAt("shore_bottom_left", 0, 1);
+    if (edge.bottom && edge.right) drawAt("shore_bottom_right", 1, 1);
 
-    // Les détails restent indépendants des berges et sont posés rarement.
+    // Petits éléments décoratifs : taille native réduite, placement local,
+    // et apparition moins rare pour qu'ils soient réellement visibles.
     const n = seed(x, y, 1771);
-    if ((n % 13) === 0) draw("wave_detail_" + (1 + (n % 3)));
-    if ((n % 29) === 0) draw("sparkle_" + (2 + (n % 2)));
-    if ((n % 47) === 0) draw("rock_detail");
-    if ((n % 61) === 0) draw("reeds_" + (1 + (n % 2)));
-    if ((n % 67) === 0) draw("lily_pad_" + (1 + (n % 3)));
+    if ((n % 7) === 0) drawAt("wave_detail_" + (1 + (n % 3)), .5, .55, 1 / 3);
+    if ((n % 13) === 0) drawAt("sparkle_" + (1 + (n % 3)), .5, .35, 1 / 3);
+    if ((n % 23) === 0) drawAt("rock_detail", .5, .72, 1 / 3);
+    if ((n % 31) === 0) drawAt("reeds_" + (1 + (n % 2)), .78, .72, 1 / 3);
+    if ((n % 37) === 0) drawAt("lily_pad_" + (1 + (n % 3)), .28, .72, 1 / 3);
     ctx.restore();
   }
 
