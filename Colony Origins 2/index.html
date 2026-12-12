@@ -65,7 +65,7 @@
     <section id="researchPanel" aria-label="Recherche technologique">
       <div class="craftingHeader"><div><strong>🔬 Recherche technologique</strong><small>Choisis un projet ; un colon qualifié travaillera à la table de recherche.</small></div><button id="closeResearchPanel">✕</button></div>
       <div id="researchStatus"></div>
-      <div id="researchTechList"></div>
+      <div id="researchProjects"></div>
     </section>
     <section id="wildlifePanel" aria-label="Faune et menaces">
       <div class="craftingHeader"><div><strong>🐾 Faune et menaces</strong><small>Population animale et état des raids.</small></div><button id="closeWildlifePanel">✕</button></div>
@@ -80,11 +80,6 @@
       <div class="craftingHeader"><div><strong>🏠 Plans de construction</strong><small>Choisis un bâtiment, puis clique sur une case libre.</small></div><button id="closeConstructionPanel">✕</button></div>
       <div id="buildingChoices" class="buildingChoices"></div>
       <div id="constructionMessage" role="status">Les plans nécessitent des matériaux disponibles dans le stock de la colonie.</div>
-    </section>
-    <section id="researchPanel" aria-label="Recherche et technologies">
-      <div class="craftingHeader"><div><strong>🔬 Recherche</strong><small>Choisis un projet ; un chercheur travaillera à une table de recherche.</small></div><button id="closeResearchPanel">✕</button></div>
-      <div id="researchStatus" role="status"></div>
-      <div id="researchTechList"></div>
     </section>
     <section id="workPanel" aria-label="Priorités de travail">
       <div class="craftingHeader"><div><strong>📋 Priorités de travail</strong><small>1 = priorité maximale · 4 = faible · 0 = désactivé</small></div><button id="closeWorkPanel">✕</button></div>
@@ -177,7 +172,6 @@
 <script src="js/jobs.js"></script>
 <script src="js/crafting.js"></script>
 <script src="js/construction.js"></script>
-<script src="js/research.js"></script>
 <script src="js/farming.js"></script>
 <script src="js/food.js"></script>
 <script src="js/storage.js"></script>
@@ -198,7 +192,7 @@ window.addEventListener("load", function() {
   const craftingColonistInfo = document.getElementById("craftingColonistInfo");
   const researchPanel = document.getElementById("researchPanel");
   const researchStatus = document.getElementById("researchStatus");
-  const researchTechList = document.getElementById("researchTechList");
+  const researchProjects = document.getElementById("researchProjects");
   const workPanel = document.getElementById("workPanel");
   const workPriorityTable = document.getElementById("workPriorityTable");
   const workMessage = document.getElementById("workMessage");
@@ -214,7 +208,7 @@ window.addEventListener("load", function() {
   const wildlifeList = document.getElementById("wildlifeList");
   const researchPanel = document.getElementById("researchPanel");
   const researchStatus = document.getElementById("researchStatus");
-  const researchProjects = document.getElementById("researchTechList");
+  const researchProjects = document.getElementById("researchProjects");
 
   window.ColonyUI = {
     commandMode: null,
@@ -584,8 +578,6 @@ window.addEventListener("load", function() {
     researchPanel.classList.remove("visible");
     ColonyUI.colonistsOpen=false;
     ColonyUI.wildlifeOpen=false;
-    ColonyUI.researchOpen=false;
-    researchPanel.classList.remove("visible");
     colonistsRosterPanel.classList.remove("visible");
     wildlifePanel.classList.remove("visible");
   }
@@ -808,55 +800,6 @@ window.addEventListener("load", function() {
     });
     table.appendChild(body);
     workPriorityTable.replaceChildren(table);
-  }
-
-  function renderResearchPanel() {
-    const hasBench = Construction.hasWorkstation("research");
-    const current = Research.getCurrentProject();
-    if (!hasBench) researchStatus.textContent = "Construis une table de recherche pour commencer à étudier les technologies.";
-    else if (current) researchStatus.textContent = current.name + " · " + Math.floor(current.progressPercent) + "% terminé" + (Research.getAssignedTo() !== null ? " · Chercheur au travail" : " · En attente d'un chercheur");
-    else researchStatus.textContent = "Choisis un projet disponible. Les progrès sont conservés si tu changes de projet.";
-    researchTechList.replaceChildren();
-    Research.getTechnologies().forEach(tech => {
-      const row = document.createElement("div");
-      row.className = "researchTechRow";
-      const info = document.createElement("div");
-      info.className = "researchTechInfo";
-      const name = document.createElement("strong");
-      name.textContent = tech.name;
-      const description = document.createElement("small");
-      description.textContent = tech.description + " · " + tech.cost + " points";
-      const progress = document.createElement("progress");
-      progress.max = 100;
-      progress.value = tech.progressPercent;
-      info.append(name,description,progress);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = tech.researched ? "Terminé" : tech.current ? "En cours" : tech.available ? "Étudier" : "Verrouillé";
-      button.disabled = tech.researched || !tech.available || !hasBench || (Research.getAssignedTo() !== null && !tech.current);
-      button.addEventListener("click", () => {
-        if (Research.selectProject(tech.id)) renderResearchPanel();
-      });
-      row.append(info,button);
-      researchTechList.appendChild(row);
-    });
-  }
-
-  function openResearchPanel() {
-    closeRosterPanels();
-    ColonyUI.researchOpen = true;
-    ColonyUI.workOpen = false;
-    ColonyUI.constructionOpen = false;
-    ColonyUI.storageOpen = false;
-    ColonyUI.craftingOpen = false;
-    ColonyUI.commandMode = null;
-    hidePanel();
-    workPanel.classList.remove("visible");
-    constructionPanel.classList.remove("visible");
-    storagePanel.classList.remove("visible");
-    craftingPanel.classList.remove("visible");
-    researchPanel.classList.add("visible");
-    renderResearchPanel();
   }
 
   function closeResearchPanel() {
@@ -1358,7 +1301,7 @@ window.addEventListener("load", function() {
       renderOrders();
       refreshCraftingColonist();
     }
-    if (ColonyUI.researchOpen) renderResearchPanel();
+    if (ColonyUI.researchOpen) renderResearch();
   }, 1000);
 
   refreshPanel();
