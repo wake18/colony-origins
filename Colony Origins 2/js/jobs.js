@@ -351,7 +351,7 @@ window.Jobs = (() => {
     if (!window.Work) return;
     const pending = jobs.filter(j => j.designated && j.status === "available").sort((a,b)=>a.createdAt-b.createdAt);
     for (const job of pending) {
-      const taskId = job.type === "harvesting" ? "plants" : job.type === "mining" ? "mining" : job.type === "building" ? "construction" : null;
+      const taskId = job.type === "harvesting" ? "plants" : job.type === "mining" ? "mining" : job.type === "building" ? "construction" : job.type === "hunting" ? "hunting" : null;
       if (!taskId) continue;
       const colonist = Work.chooseColonist(taskId, job.target);
       if (!colonist) continue;
@@ -471,6 +471,15 @@ window.Jobs = (() => {
     rock.reserved = false;
     jobs = jobs.filter(item => item !== job);
     return false;
+  }
+
+  function designateHunt(animalId) {
+    if (!window.Animals || !window.Work) return false;
+    const animal=Animals.getById(animalId);
+    if(!animal||!animal.alive||animal.reserved||!Colonists.getAll().some(c=>Work.canDo(c,"hunting")))return false;
+    if(!Colonists.getAll().some(c=>c.health>0&&findWorkPath(c,animal)!==null))return false;
+    const job=createJob({type:"hunting",target:animal,skill:"hunting",priority:2,manual:false,designated:true});
+    animal.reserved=true; job.status="available"; job.assignedTo=null; return true;
   }
 
   function orderHunt(colonistId, animalId) {
@@ -975,6 +984,23 @@ window.Jobs = (() => {
         Colonists.setPath(colonist.id, path);
         Colonists.assignJob(colonist.id, job);
         break;
+      }
+    }
+    // Le transport est un travail prioritaire : les ressources au sol rejoignent le stock central.
+    if (window.GroundItems && window.Resources) {
+      const looseItems = GroundItems.getAll()
+        .filter(item => !item.reserved && Resources.exists(item.type))
+        .sort((a,b) => Math.hypot(a.x-100,a.y-100)-Math.hypot(b.x-100,b.y-100));
+      for (const item of looseItems) {
+        const colonist = Work.chooseColonist("hauling", item);
+        if (!colonist) break;
+        const path = findWorkPath(colonist,item);
+        if (path === null) continue;
+        const job = createJob({type:"hauling",target:item,skill:null,priority:2,manual:false,haulStage:"pickup"});
+        item.reserved=true;
+        job.status="working"; job.assignedTo=colonist.id;
+        Colonists.setPath(colonist.id,path);
+        Colonists.assignJob(colonist.id,job);
       }
     }
   }
