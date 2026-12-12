@@ -245,6 +245,16 @@ window.Game = (() => {
         return;
       }
 
+      if (commandMode === "hunt") {
+        if (!colonist) { showMessage("Sélectionne un coloniste avant de chasser."); return; }
+        const animal = Animals.getAll().find(a => Math.floor(a.x) === Math.floor(tileX) && Math.floor(a.y) === Math.floor(tileY));
+        if (!animal) { showMessage("Aucun animal vivant sur cette case."); return; }
+        const ok = Jobs.orderHunt(colonist.id, animal.id);
+        showMessage(ok ? "Ordre de chasse ajouté à la file de " + colonist.name + "." : "Impossible d'atteindre cet animal ou compétence de chasse insuffisante.");
+        if (ok) window.dispatchEvent(new CustomEvent("colonistordergiven"));
+        return;
+      }
+
       if (commandMode === "designateTrees" || commandMode === "designateRocks") {
         const type = commandMode === "designateTrees" ? "harvesting" : "mining";
         const target = type === "harvesting"
