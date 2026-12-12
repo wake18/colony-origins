@@ -148,6 +148,20 @@ test("les colons peuvent attaquer et neutraliser un raider sur ordre", () => {
   assert.equal(raider.alive, false);
 });
 
+test("annuler un ordre de combat libère le pillard réservé", () => {
+  const game = createGame();
+  const colonist = game.Colonists.getAll()[0];
+  const raider = game.Raiders.spawn();
+  raider.x = colonist.x + 1;
+  raider.y = colonist.y;
+  assert.equal(game.Jobs.orderAttack(colonist.id,raider.id),true);
+  assert.equal(raider.reserved,true);
+  const queued = colonist.orderQueue.find(job=>job.type==="attack");
+  assert.ok(queued);
+  assert.equal(game.Jobs.cancelJob(queued),true);
+  assert.equal(raider.reserved,false);
+});
+
 test("les colons entretiennent leurs relations et leur besoin social", () => {
   const game = createGame();
   const [first, second] = game.Colonists.getAll();
