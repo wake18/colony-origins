@@ -111,7 +111,7 @@ window.Game = (() => {
     if (success) {
 
       showMessage(
-        colonist.name + " va couper cet arbre."
+        "Ordre de coupe ajouté à la file de " + colonist.name + "."
       );
 
       if (window.ColonyUI) {
@@ -142,7 +142,7 @@ window.Game = (() => {
     }
     const success = Jobs.orderMining(colonist.id, rock.id);
     if (success) {
-      showMessage(colonist.name + " commence à miner.");
+      showMessage("Ordre de minage ajouté à la file de " + colonist.name + ".");
       if (window.ColonyUI) window.ColonyUI.commandMode = null;
       return true;
     }
@@ -234,14 +234,13 @@ window.Game = (() => {
           showMessage("Sélectionne un coloniste avant de choisir sa destination.");
           return;
         }
-        const path = findWalkPath(colonist.x, colonist.y, tileX, tileY);
-        if (!path) {
+        const success = Jobs.orderMove(colonist.id, tileX, tileY);
+        if (!success) {
           showMessage("Destination inaccessible : choisis une case libre.");
           return;
         }
-        Colonists.setPath(colonist.id, path);
         window.ColonyUI.commandMode = null;
-        showMessage(colonist.name + " se déplace vers la destination.");
+        showMessage("Destination ajoutée à la file de " + colonist.name + ".");
         window.dispatchEvent(new CustomEvent("colonistordergiven"));
         return;
       }
@@ -411,6 +410,13 @@ window.Game = (() => {
     if (!colonist) {
       showMessage("Aucun coloniste sélectionné.");
       return false;
+    }
+
+    if (Array.isArray(colonist.orderQueue)) {
+      for (const queuedJob of [...colonist.orderQueue]) {
+        Jobs.cancelJob(queuedJob.id);
+      }
+      colonist.orderQueue = [];
     }
 
     Colonists.clearJob(colonist.id);

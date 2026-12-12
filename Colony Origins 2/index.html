@@ -428,9 +428,17 @@ window.addEventListener("load", function() {
     panel.classList.add("visible");
     document.getElementById("colonistName").textContent = colonist.name;
 
+    const queuedCount = Array.isArray(colonist.orderQueue)
+      ? colonist.orderQueue.length
+      : 0;
     document.getElementById("colonistState").textContent =
-      colonist.state === "moving" ? "En déplacement" :
-      colonist.state === "working" ? "Au travail" : "Inactif";
+      colonist.state === "moving"
+        ? "En déplacement" + (queuedCount ? " · " + queuedCount + " ordre(s) après" : "")
+        : colonist.state === "working"
+          ? "Au travail" + (queuedCount ? " · " + queuedCount + " ordre(s) après" : "")
+          : queuedCount
+            ? queuedCount + " ordre(s) en attente"
+            : "Inactif";
 
     document.getElementById("colonistHealth").textContent =
       Math.round(colonist.health) + "%";

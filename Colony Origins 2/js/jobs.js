@@ -288,6 +288,10 @@ window.Jobs = (() => {
       c.id === previousColonistId
     );
 
+    if (colonist && Array.isArray(colonist.orderQueue)) {
+      colonist.orderQueue = colonist.orderQueue.filter(item => item !== job);
+    }
+
     if (colonist && colonist.job === job) {
 
       colonist.job = null;
@@ -307,39 +311,52 @@ window.Jobs = (() => {
   // --------------------------------------------------
 
   function assignManualJob(colonistId, job, target) {
-
-    if (!enabled || !window.Colonists) {
-      return false;
-    }
-
+    if (!enabled || !window.Colonists) return false;
     const colonist = Colonists.getById(colonistId);
+    if (!colonist || colonist.health <= 0 || !job || !target) return false;
+    if (findWorkPath(colonist, target) === null) return false;
 
-    if (
-      !colonist ||
-      colonist.health <= 0 ||
-      !job ||
-      !target
-    ) {
-      return false;
-    }
-
-    const path = findWorkPath(colonist, target);
-
-    if (path === null) {
-      return false;
-    }
-
-    if (colonist.job) {
-      releaseJob(colonist.job);
-    }
-
-    job.status = "working";
+    if (!Array.isArray(colonist.orderQueue)) colonist.orderQueue = [];
+    job.status = "queued";
     job.assignedTo = colonistId;
-
-    Colonists.setPath(colonistId, path);
-    Colonists.assignJob(colonistId, job);
-
+    colonist.orderQueue.push(job);
     return true;
+  }
+
+  function orderMove(colonistId, x, y) {
+    if (!window.Colonists || !window.World) return false;
+    const colonist = Colonists.getById(colonistId);
+    if (!colonist || colonist.health <= 0 || !World.isWalkable(Math.floor(x), Math.floor(y))) return false;
+    const job = createJob({ type: "move", target: { x: Math.floor(x), y: Math.floor(y) }, priority: 4, manual: true });
+    if (!Array.isArray(colonist.orderQueue)) colonist.orderQueue = [];
+    colonist.orderQueue.push(job);
+    job.status = "queued";
+    job.assignedTo = colonistId;
+    return true;
+  }
+
+  function startNextJob(colonist) {
+    if (!colonist || colonist.health <= 0 || colonist.job || !Array.isArray(colonist.orderQueue)) return;
+    while (colonist.orderQueue.length) {
+      const job = colonist.orderQueue.shift();
+      if (!job || job.status === "cancelled") continue;
+      let path = [];
+      if (job.type === "move") {
+        path = findPath(colonist.x, colonist.y, job.target.x, job.target.y);
+      } else {
+        path = findWorkPath(colonist, job.target);
+      }
+      if (path === null) {
+        job.status = "cancelled";
+        job.assignedTo = null;
+        if (job.target && (job.type === "harvesting" || job.type === "mining")) job.target.reserved = false;
+        continue;
+      }
+      job.status = "working";
+      Colonists.setPath(colonist.id, path);
+      Colonists.assignJob(colonist.id, job);
+      return;
+    }
   }
 
   // --------------------------------------------------
@@ -375,10 +392,6 @@ window.Jobs = (() => {
       return false;
     }
 
-    if (colonist.job) {
-      releaseJob(colonist.job);
-    }
-
     const job = createJob({
       type: "harvesting",
       target: tree,
@@ -386,14 +399,11 @@ window.Jobs = (() => {
       priority: 4,
       manual: true
     });
-
     tree.reserved = true;
-
-    return assignManualJob(
-      colonistId,
-      job,
-      tree
-    );
+    if (assignManualJob(colonistId, job, tree)) return true;
+    tree.reserved = false;
+    jobs = jobs.filter(item => item !== job);
+    return false;
   }
 
   // --------------------------------------------------
@@ -409,7 +419,6 @@ window.Jobs = (() => {
     if (!colonist || colonist.health <= 0 || !rock || rock.reserved) return false;
     const path = findWorkPath(colonist, rock);
     if (path === null) return false;
-    if (colonist.job) releaseJob(colonist.job);
     const job = createJob({
       type: "mining",
       target: rock,
@@ -418,7 +427,10 @@ window.Jobs = (() => {
       manual: true
     });
     rock.reserved = true;
-    return assignManualJob(colonistId, job, rock);
+    if (assignManualJob(colonistId, job, rock)) return true;
+    rock.reserved = false;
+    jobs = jobs.filter(item => item !== job);
+    return false;
   }
 
   // --------------------------------------------------
@@ -468,13 +480,7 @@ window.Jobs = (() => {
 
     if (path === null) return false;
 
-    if (colonist.job) {
-      releaseJob(colonist.job);
-    }
-
-    if (!Crafting.claimOrder(orderId, colonistId)) {
-      return false;
-    }
+    if (!Crafting.claimOrder(orderId, colonistId)) return false;
 
     const job = createJob({
       type: "crafting",
@@ -487,11 +493,10 @@ window.Jobs = (() => {
       manual: true
     });
 
-    return assignManualJob(
-      colonistId,
-      job,
-      workstation
-    );
+    if (assignManualJob(colonist.id, job, workstation)) return true;
+    Crafting.releaseOrder(orderId, colonistId);
+    jobs = jobs.filter(item => item !== job);
+    return false;
   }
 
   // --------------------------------------------------
@@ -706,6 +711,10 @@ window.Jobs = (() => {
       c.id === colonistId
     );
 
+    if (colonist && Array.isArray(colonist.orderQueue)) {
+      colonist.orderQueue = colonist.orderQueue.filter(item => item !== job);
+    }
+
     if (colonist && colonist.job === job) {
 
       colonist.job = null;
@@ -811,11 +820,8 @@ window.Jobs = (() => {
 
     const colonists = getColonists();
 
-    dispatchTimer -= delta;
-    if (dispatchTimer <= 0) {
-      dispatchAutonomousJobs(colonists);
-      dispatchTimer = 1;
-    }
+    // Les ordres manuels sont exécutés séquentiellement, dans l'ordre donné.
+    for (const colonist of colonists) startNextJob(colonist);
 
     for (const job of jobs) {
 
@@ -837,6 +843,10 @@ window.Jobs = (() => {
 
       if (colonist.path && colonist.path.length > 0) {
         continue;
+      }
+
+      if (job.type === "move") {
+        if (!colonist.path || colonist.path.length === 0) completeJob(job);
       }
 
       if (job.type === "harvesting") {
@@ -863,6 +873,8 @@ window.Jobs = (() => {
         );
       }
     }
+
+    for (const colonist of colonists) startNextJob(colonist);
 
     jobs = jobs.filter(job =>
       job.status !== "completed" &&
@@ -913,6 +925,9 @@ window.Jobs = (() => {
 
       working: jobs.filter(job =>
         job.status === "working"
+      ).length,
+      queued: jobs.filter(job =>
+        job.status === "queued"
       ).length
     };
   }
@@ -939,6 +954,7 @@ window.Jobs = (() => {
     priorities.mining = 2;
     priorities.crafting = 3;
     dispatchTimer = 0;
+    for (const colonist of getColonists()) colonist.orderQueue = [];
   }
 
   // --------------------------------------------------
@@ -959,6 +975,7 @@ window.Jobs = (() => {
 
     orderHarvest,
     orderMining,
+    orderMove,
     orderCrafting,
 
     releaseJob,
