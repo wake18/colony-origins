@@ -267,11 +267,6 @@ window.Jobs = (() => {
 
     const previousColonistId = job.assignedTo;
 
-    if (job.type === "hauling" && job.haulAmount > 0 && window.GroundItems && colonist) {
-      GroundItems.add(job.haulType,job.haulAmount,Math.floor(colonist.x),Math.floor(colonist.y));
-      job.haulAmount = 0;
-    }
-
     if (
       job.type === "crafting" &&
       window.Crafting
@@ -292,6 +287,13 @@ window.Jobs = (() => {
     const colonist = getColonists().find(c =>
       c.id === previousColonistId
     );
+
+    if (job.type === "hauling" && job.haulAmount > 0 && window.GroundItems) {
+      const dropX = colonist ? Math.floor(colonist.x) : 100;
+      const dropY = colonist ? Math.floor(colonist.y) : 100;
+      GroundItems.add(job.haulType, job.haulAmount, dropX, dropY);
+      job.haulAmount = 0;
+    }
 
     if (colonist && Array.isArray(colonist.orderQueue)) {
       colonist.orderQueue = colonist.orderQueue.filter(item => item !== job);
@@ -832,7 +834,7 @@ window.Jobs = (() => {
     }
 
     if (
-      (job.type === "harvesting" || job.type === "mining") &&
+      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting") &&
       job.target
     ) {
       job.target.reserved = false;
@@ -841,6 +843,13 @@ window.Jobs = (() => {
     const colonist = getColonists().find(c =>
       c.id === colonistId
     );
+
+    if (job.type === "hauling" && job.haulAmount > 0 && window.GroundItems) {
+      const dropX = colonist ? Math.floor(colonist.x) : 100;
+      const dropY = colonist ? Math.floor(colonist.y) : 100;
+      GroundItems.add(job.haulType, job.haulAmount, dropX, dropY);
+      job.haulAmount = 0;
+    }
 
     if (colonist && Array.isArray(colonist.orderQueue)) {
       colonist.orderQueue = colonist.orderQueue.filter(item => item !== job);
