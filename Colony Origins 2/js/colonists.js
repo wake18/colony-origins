@@ -505,17 +505,17 @@ window.Colonists = (() => {
     // La faim augmente continuellement, même pendant le repos.
     colonist.needs.hunger = Math.max(
       0,
-      colonist.needs.hunger - delta * 0.018
+      colonist.needs.hunger - delta * 0.8
     );
 
     // Le repos n'est récupéré que pendant le sommeil ; l'inactivité ne remplace pas une nuit.
     if (colonist.state === "sleeping") {
-      colonist.needs.rest = Math.min(100, colonist.needs.rest + delta * 0.12);
-      colonist.needs.recreation = Math.min(100, colonist.needs.recreation + delta * 0.035);
+      colonist.needs.rest = Math.min(100, colonist.needs.rest + delta * 2.5);
+      colonist.needs.recreation = Math.min(100, colonist.needs.recreation + delta * 0.5);
       if (colonist.needs.rest >= 96) colonist.state = "idle";
     } else {
-      colonist.needs.rest = Math.max(0, colonist.needs.rest - delta * (active ? 0.014 : 0.004));
-      colonist.needs.recreation = Math.max(0, colonist.needs.recreation - delta * (active ? 0.006 : 0.002));
+      colonist.needs.rest = Math.max(0, colonist.needs.rest - delta * (active ? 1.5 : 0.3));
+      colonist.needs.recreation = Math.max(0, colonist.needs.recreation - delta * (active ? 0.3 : 0.1));
       if (
         colonist.needs.rest <= 8 &&
         !colonist.job &&
