@@ -117,7 +117,9 @@ window.Raiders = (() => {
   }
 
   function getStatistics(){return {alive:getAll().length,raids:raidCount,nextRaidAt};}
+  function getState(){return {raiders:JSON.parse(JSON.stringify(raiders)),nextId,nextRaidAt,raidCount};}
+  function restore(state){if(!state||!Array.isArray(state.raiders))return false;raiders=state.raiders;nextId=Number(state.nextId)||1;nextRaidAt=Number(state.nextRaidAt)||300;raidCount=Number(state.raidCount)||0;return true;}
   function reset(){initialize();}
 
-  return {initialize,spawn,getAll,getById,damage,update,getStatistics,reset};
+  return {initialize,spawn,getAll,getById,damage,update,getStatistics,getState,restore,reset};
 })();
