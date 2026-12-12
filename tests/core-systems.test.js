@@ -16,7 +16,7 @@ for (const file of modules) {
   new vm.Script(source, { filename: file }).runInContext(context);
 }
 const { World, Colonists, Resources, Animals, Raiders, Work, Social, Jobs,
-  Crafting, Construction, Food, ColonyStorage, GroundItems } = context;
+  Crafting, Construction, Farming, Food, ColonyStorage, GroundItems } = context;
 
 function reset() {
   World.generate();
