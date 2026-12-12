@@ -38,6 +38,7 @@ window.Game = (() => {
       "Resources",
       "GroundItems",
       "Animals",
+      "Raiders",
       "Jobs",
       "Construction",
       "Crafting",
@@ -256,6 +257,16 @@ window.Game = (() => {
         return;
       }
 
+      if (commandMode === "attack") {
+        if (!colonist) { showMessage("Sélectionne un coloniste avant de combattre."); return; }
+        const enemy = window.Raiders && Raiders.getAll().find(r => Math.floor(r.x) === Math.floor(tileX) && Math.floor(r.y) === Math.floor(tileY));
+        if (!enemy) { showMessage("Aucun pillard vivant sur cette case."); return; }
+        const ok = Jobs.orderAttack(colonist.id,enemy.id);
+        showMessage(ok ? "Ordre d'attaque ajouté à la file de " + colonist.name + "." : "Impossible d'atteindre ce pillard.");
+        if(ok)window.dispatchEvent(new CustomEvent("colonistordergiven"));
+        return;
+      }
+
       if (commandMode === "hunt") {
         if (!colonist) { showMessage("Sélectionne un coloniste avant de chasser."); return; }
         const animal = Animals.getAll().find(a => Math.floor(a.x) === Math.floor(tileX) && Math.floor(a.y) === Math.floor(tileY));
@@ -414,6 +425,7 @@ window.Game = (() => {
       if (window.Work) Work.initialize();
 
       Animals.initialize();
+      if (window.Raiders) Raiders.initialize();
 
       Camera.init(canvas);
       Renderer.init(canvas, Camera);
@@ -492,6 +504,7 @@ window.Game = (() => {
       Colonists.update(realDelta, gameSpeed);
       Animals.update(realDelta, gameSpeed);
       Jobs.update(realDelta, gameSpeed);
+      if (window.Raiders) Raiders.update(realDelta, gameSpeed, gameTime);
 
       if (window.Food) {
         Food.update(realDelta, gameSpeed);
