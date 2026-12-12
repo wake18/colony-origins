@@ -232,11 +232,12 @@ window.Crafting = (() => {
     }
 
     for (const resource in recipe.results) {
-
-      Resources.add(
-        resource,
-        recipe.results[resource]
-      );
+      const amount = recipe.results[resource];
+      if (window.Food && Food.definitions && Food.definitions[resource]) {
+        Food.add(resource,amount);
+      } else {
+        Resources.add(resource,amount);
+      }
     }
 
     return true;
