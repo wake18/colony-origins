@@ -1342,6 +1342,21 @@ window.Renderer = (() => {
       ctx.strokeStyle = "#493522";
       ctx.strokeRect(x + 5, y + 5, 30, 31);
 
+    } else if (type === "farmPlot") {
+      ctx.fillStyle="#76563a";ctx.fillRect(x+2,y+5,36,31);
+      ctx.fillStyle="#9b754b";
+      for(let row=0;row<3;row++)ctx.fillRect(x+4,y+9+row*9,32,4);
+      const growth=Math.max(0,Math.min(1,(building.growth||0)/100));
+      const height=4+growth*12;
+      ctx.fillStyle="#4d7b3d";
+      for(let row=0;row<3;row++){
+        for(let plant=0;plant<4;plant++){
+          const px=x+7+plant*8,py=y+9+row*9;
+          ctx.fillRect(px,py-height/2,3,height);
+          ctx.fillRect(px-2,py-height/2+3,3,3);
+        }
+      }
+      if(growth>=1){ctx.fillStyle="#d6b84f";for(let plant=0;plant<4;plant++)ctx.fillRect(x+7+plant*8,y+7,4,4);}
     } else if (type === "storage") {
 
       ctx.fillStyle = "#694a30";
