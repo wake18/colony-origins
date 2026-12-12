@@ -52,6 +52,14 @@ window.Construction = (() => {
       workstation: null
     },
 
+    researchBench: {
+      name: "Table de recherche",
+      category: "production",
+      cost: { wood: 30, stone: 15 },
+      blocksMovement: false,
+      workstation: "research"
+    },
+
     bed: {
       name: "Lit",
       category: "furniture",
