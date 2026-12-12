@@ -1020,7 +1020,7 @@ window.Jobs = (() => {
     }
 
     if (
-      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting" || job.type === "hauling") &&
+      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting" || job.type === "attack" || job.type === "hauling") &&
       job.target
     ) {
       job.target.reserved = false;
