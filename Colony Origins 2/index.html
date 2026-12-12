@@ -930,7 +930,9 @@ window.addEventListener("load", function() {
 
   document.getElementById("designateTrees").addEventListener("click", function() {
     ColonyUI.commandMode = "designateTrees";
-    workMessage.textContent = "Clique sur chaque arbre à désigner. Rouvre Travail pour terminer."; 
+    ColonyUI.workOpen = false;
+    workPanel.classList.remove("visible");
+    workMessage.textContent = "Clique sur chaque arbre à désigner. Rouvre Travail pour terminer.";
   });
   document.getElementById("designateAnimals").addEventListener("click", function() {
     ColonyUI.commandMode = "designateHunt";
@@ -940,6 +942,8 @@ window.addEventListener("load", function() {
   });
   document.getElementById("designateRocks").addEventListener("click", function() {
     ColonyUI.commandMode = "designateRocks";
+    ColonyUI.workOpen = false;
+    workPanel.classList.remove("visible");
     workMessage.textContent = "Clique sur chaque rocher ou minerai à désigner. Rouvre Travail pour terminer.";
   });
 
@@ -1025,11 +1029,7 @@ window.addEventListener("load", function() {
 
       ColonyUI.commandMode = null;
 
-      const messages = {
-        hunt: "La chasse n'est pas encore disponible.",
-        build: "La construction sera ajoutée prochainement.",
-        haul: "Le transport sera ajouté prochainement."
-      };
+      const messages = {};
 
       message.textContent = messages[command] || "Ordre indisponible.";
     });
