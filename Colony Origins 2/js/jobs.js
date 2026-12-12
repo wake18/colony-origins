@@ -356,7 +356,12 @@ window.Jobs = (() => {
       const colonist = Work.chooseColonist(taskId, job.target);
       if (!colonist) continue;
       const path = findWorkPath(colonist, job.target);
-      if (path === null) { job.status="cancelled"; if(job.target)job.target.reserved=false; continue; }
+      if (path === null) {
+        job.status = "cancelled";
+        if (job.target) job.target.reserved = false;
+        if (job.type === "building" && window.Construction) Construction.setBlueprintReserved(job.blueprintId,false);
+        continue;
+      }
       job.status="working"; job.assignedTo=colonist.id;
       Colonists.setPath(colonist.id,path);
       Colonists.assignJob(colonist.id,job);
@@ -902,11 +907,12 @@ window.Jobs = (() => {
     }
 
     if (
-      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting") &&
+      (job.type === "harvesting" || job.type === "mining" || job.type === "hunting" || job.type === "hauling") &&
       job.target
     ) {
       job.target.reserved = false;
     }
+    if (job.type === "building" && window.Construction) Construction.setBlueprintReserved(job.blueprintId,false);
 
     const colonist = getColonists().find(c =>
       c.id === colonistId
