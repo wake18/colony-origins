@@ -179,17 +179,10 @@ test("les colons entretiennent leurs relations et leur besoin social", () => {
 test("les ordres manuels restent en file et sont exécutés dans l'ordre", () => {
   const game = createGame();
   const colonist = game.Colonists.getAll()[0];
-  const targets = [];
-  for (let y = 94; y <= 106; y++) {
-    for (let x = 94; x <= 112; x++) {
-      if (game.World.isWalkable(x,y) && Math.hypot(x-colonist.x,y-colonist.y) > 1) {
-        targets.push({x,y});
-      }
-    }
-  }
-  targets.sort((a,b) => Math.hypot(a.x-colonist.x,a.y-colonist.y)-Math.hypot(b.x-colonist.x,b.y-colonist.y));
-  assert.ok(targets.length >= 2);
-  const first = targets[0], second = targets[1];
+  const first = {x:102,y:100};
+  const second = {x:104,y:100};
+  assert.equal(game.World.isWalkable(first.x,first.y),true);
+  assert.equal(game.World.isWalkable(second.x,second.y),true);
   assert.equal(game.Jobs.orderMove(colonist.id, first.x, first.y), true);
   assert.equal(game.Jobs.orderMove(colonist.id, second.x, second.y), true);
   assert.equal(colonist.orderQueue.length, 2);
