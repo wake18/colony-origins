@@ -39,6 +39,7 @@ window.Game = (() => {
       "GroundItems",
       "Animals",
       "Raiders",
+      "Work",
       "Social",
       "Jobs",
       "Construction",
@@ -596,8 +597,85 @@ window.Game = (() => {
     window.removeEventListener("resize", resize);
   }
 
+  const SAVE_KEY = "colony-origins-v1-save";
+
+  function hasSave() {
+    try { return Boolean(window.localStorage && localStorage.getItem(SAVE_KEY)); }
+    catch (error) { return false; }
+  }
+
+  function save() {
+    try {
+      if (!window.localStorage) return false;
+      const state = {
+        version: 1,
+        gameTime,
+        world: World.getState(),
+        colonists: Colonists.getState(),
+        resources: Resources.getAll(),
+        animals: Animals.getState(),
+        raiders: Raiders.getState(),
+        construction: Construction.getState(),
+        storage: ColonyStorage.getState(),
+        groundItems: GroundItems.getState(),
+        food: Food.getState(),
+        crafting: Crafting.getState(),
+        jobs: Jobs.getState()
+      };
+      localStorage.setItem(SAVE_KEY,JSON.stringify(state));
+      return true;
+    } catch (error) {
+      console.error("Sauvegarde impossible :",error);
+      return false;
+    }
+  }
+
+  function load() {
+    let state;
+    try {
+      if (!window.localStorage) return false;
+      const raw=localStorage.getItem(SAVE_KEY);
+      if(!raw)return false;
+      state=JSON.parse(raw);
+      if(!state||state.version!==1)return false;
+    } catch(error) {
+      console.error("Lecture de sauvegarde impossible :",error);
+      return false;
+    }
+
+    if(!initialize())return false;
+    if(!World.restore(state.world))return false;
+    if(!Resources.restore(state.resources))return false;
+    if(!Construction.restore(state.construction))return false;
+    if(!ColonyStorage.restore(state.storage))return false;
+    if(!GroundItems.restore(state.groundItems))return false;
+    if(!Colonists.restore(state.colonists))return false;
+    if(!Animals.restore(state.animals))return false;
+    if(!Raiders.restore(state.raiders))return false;
+    if(!Food.restore(state.food))return false;
+    if(!Crafting.restore(state.crafting))return false;
+    if(window.Work)Work.initialize();
+    if(window.Social)Social.initialize();
+    Jobs.reset();
+    if(state.jobs)Jobs.restoreState(state.jobs);
+    gameTime=Math.max(0,Number(state.gameTime)||0);
+    updateClockUI();
+    lastFrame=0;
+    Renderer.init(canvas,Camera);
+    return true;
+  }
+
+  function clearSave() {
+    try { if(window.localStorage)localStorage.removeItem(SAVE_KEY); return true; }
+    catch(error) { return false; }
+  }
+
   return {
     initialize,
+    save,
+    load,
+    hasSave,
+    clearSave,
     pause,
     resume,
     togglePause,
