@@ -113,50 +113,24 @@ window.PixelArt = (() => {
   }
 
   function drawWaterSurface(ctx, x, y, variation = 0) {
-    const ox = x * TILE, oy = y * TILE;
     const frame = Math.floor(Date.now() / 360) % 3;
+    const img = sprite("tiles/water_frame_" + (frame + 1) + ".png");
+    const ox = x * TILE, oy = y * TILE;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-
-    // Base plus profonde, avec des nuances en plaques pour éviter l'effet quadrillage.
-    ctx.fillStyle = "#155574";
-    ctx.fillRect(ox, oy, TILE, TILE);
-    const patches = [
-      ["#1d6685", 2, 3, 17, 8], ["#236f8b", 18, 18, 19, 9],
-      ["#174c6b", 5, 24, 14, 11], ["#2a7890", 22, 4, 13, 7]
-    ];
-    for (let i = 0; i < patches.length; i++) {
-      const n = seed(x, y, variation + i * 31);
-      const p = patches[(i + (n % 2)) % patches.length];
-      ctx.globalAlpha = .42 + (n % 25) / 100;
-      ctx.fillStyle = p[0];
-      ctx.fillRect(ox + p[1], oy + p[2], p[3], p[4]);
-    }
-    ctx.globalAlpha = 1;
-
-    // Petits rochers sous l'eau, en amas irréguliers.
-    for (let i = 0; i < 2; i++) {
-      const n = seed(x, y, variation + 190 + i * 23);
-      if ((n % 5) !== 0) continue;
-      const rx = ox + 5 + ((n >>> 4) % 24);
-      const ry = oy + 5 + ((n >>> 9) % 24);
-      ctx.fillStyle = "rgba(9,43,61,.38)";
-      ctx.fillRect(rx, ry + 3, 9, 3);
-      ctx.fillStyle = "rgba(111,157,164,.28)";
-      ctx.fillRect(rx + 2, ry, 5, 3);
-      ctx.fillRect(rx + 5, ry + 2, 4, 3);
-    }
-
-    // Trois phases de reflets blancs, décalées dans le temps.
-    for (let i = 0; i < 4; i++) {
-      const n = seed(x, y, 701 + i * 37);
-      const px0 = ox + 2 + ((n + frame * (3 + i)) % 30);
-      const py0 = oy + 4 + ((n >>> 6) % 32);
-      ctx.fillStyle = "rgba(8,45,65,.38)";
-      ctx.fillRect(px0, py0 + 2, 8, 2);
-      ctx.fillStyle = i % 2 ? "rgba(184,224,222,.78)" : "rgba(119,194,205,.55)";
-      ctx.fillRect(px0 + 1, py0, 5 + (i % 2) * 2, 1);
-      ctx.fillRect(px0 + 3, py0 - 1, 3, 1);
+    if (img) {
+      // Les trois images d'eau sont des textures complètes : on les adapte à une tuile.
+      ctx.drawImage(img, ox, oy, TILE, TILE);
+    } else {
+      ctx.fillStyle = "#155574";
+      ctx.fillRect(ox, oy, TILE, TILE);
+      for (let i = 0; i < 4; i++) {
+        const n = seed(x, y, 701 + i * 37);
+        const px0 = ox + 2 + ((n + frame * (3 + i)) % 30);
+        const py0 = oy + 4 + ((n >>> 6) % 32);
+        ctx.fillStyle = "rgba(184,224,222,.72)";
+        ctx.fillRect(px0, py0, 6, 2);
+      }
     }
     ctx.restore();
   }
@@ -166,76 +140,32 @@ window.PixelArt = (() => {
     const ox = x * TILE, oy = y * TILE;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-
-    // Bord rocheux pixelisé : terre sombre, sable orange, puis écume côté eau.
-    const drawSide = (side) => {
-      const vertical = side === "left" || side === "right";
-      const reverse = side === "right" || side === "bottom";
-      const horizontalLength = TILE;
-      for (let k = 0; k < 5; k++) {
-        const n = seed(x, y, 900 + (side === "top" ? 0 : side === "right" ? 20 : side === "bottom" ? 40 : 60) + k);
-        const along = k * 8;
-        const span = 8;
-        const wobble = (n % 4) - 1;
-        const thickness = 4 + ((n >>> 4) % 3);
-        let bx, by;
-        if (vertical) {
-          bx = ox + (side === "left" ? 0 : TILE - thickness) + wobble;
-          by = oy + along;
-          // Le côté gauche/droit est segmenté pour une rive naturelle.
-          ctx.fillStyle = "#70472f";
-          ctx.fillRect(bx, by, thickness + 1, span + 1);
-          ctx.fillStyle = "#bd7137";
-          ctx.fillRect(bx + (side === "left" ? 2 : 1), by + 1, Math.max(2, thickness - 1), span - 1);
-          ctx.fillStyle = "#e7a34e";
-          ctx.fillRect(bx + (side === "left" ? thickness : -1), by + 2, 2, span - 3);
-          ctx.fillStyle = "rgba(239,247,224,.9)";
-          ctx.fillRect(bx + (side === "left" ? thickness + 1 : -2), by + (n % 3), 1, 3 + (n % 3));
-        } else {
-          bx = ox + along;
-          by = oy + (side === "top" ? 0 : TILE - thickness) + wobble;
-          ctx.fillStyle = "#70472f";
-          ctx.fillRect(bx, by, span + 1, thickness + 1);
-          ctx.fillStyle = "#bd7137";
-          ctx.fillRect(bx + 1, by + (side === "top" ? 1 : 0), span - 1, thickness - 1);
-          ctx.fillStyle = "#e7a34e";
-          ctx.fillRect(bx + 2, by + (side === "top" ? thickness : -1), span - 3, 2);
-          ctx.fillStyle = "rgba(239,247,224,.9)";
-          ctx.fillRect(bx + (n % 5), by + (side === "top" ? thickness + 1 : -2), 3 + (n % 3), 1);
-        }
-
-        // Quelques pierres sombres dans le talus, sans trait rectiligne continu.
-        if ((n % 3) === 0) {
-          ctx.fillStyle = "#59483e";
-          ctx.fillRect(bx + 2, by + 3, 3, 2);
-          ctx.fillStyle = "#a9a09a";
-          ctx.fillRect(bx + 3, by + 2, 2, 1);
-        }
-      }
+    const draw = (name) => {
+      const img = sprite("tiles/" + name + ".png");
+      if (!img) return false;
+      ctx.drawImage(img, ox, oy, TILE, TILE);
+      return true;
     };
 
-    if (edge.top) drawSide("top");
-    if (edge.right) drawSide("right");
-    if (edge.bottom) drawSide("bottom");
-    if (edge.left) drawSide("left");
+    // Les coins sont dessinés en premier pour assurer des raccords propres.
+    if (edge.top && edge.left) draw("shore_top_left");
+    if (edge.top && edge.right) draw("shore_top_right");
+    if (edge.bottom && edge.left) draw("shore_bottom_left");
+    if (edge.bottom && edge.right) draw("shore_bottom_right");
 
-    // Raccords de coins : petites masses rocheuses qui lient les deux côtés.
-    const corner = (active, cx, cy, salt) => {
-      if (!active) return;
-      const n = seed(x, y, salt);
-      ctx.fillStyle = "#70472f";
-      ctx.fillRect(ox + cx, oy + cy, 7, 7);
-      ctx.fillStyle = "#bd7137";
-      ctx.fillRect(ox + cx + 1, oy + cy + 1, 5, 5);
-      ctx.fillStyle = "#e7a34e";
-      ctx.fillRect(ox + cx + 2 + (n % 2), oy + cy + 2, 3, 2);
-      ctx.fillStyle = "rgba(239,247,224,.9)";
-      ctx.fillRect(ox + cx + 5, oy + cy + 2, 2, 2);
-    };
-    corner(edge.top && edge.left, 0, 0, 101);
-    corner(edge.top && edge.right, TILE - 7, 0, 102);
-    corner(edge.bottom && edge.left, 0, TILE - 7, 103);
-    corner(edge.bottom && edge.right, TILE - 7, TILE - 7, 104);
+    // Les côtés utilisent les sprites roche/terre/écume fournis.
+    if (edge.top) draw("shore_top");
+    if (edge.right) draw("shore_right");
+    if (edge.bottom) draw("shore_bottom");
+    if (edge.left) draw("shore_left");
+
+    // Les détails restent indépendants des berges et sont posés rarement.
+    const n = seed(x, y, 1771);
+    if ((n % 13) === 0) draw("wave_detail_" + (1 + (n % 3)));
+    if ((n % 29) === 0) draw("sparkle_" + (2 + (n % 2)));
+    if ((n % 47) === 0) draw("rock_detail");
+    if ((n % 61) === 0) draw("reeds_" + (1 + (n % 2)));
+    if ((n % 67) === 0) draw("lily_pad_" + (1 + (n % 3)));
     ctx.restore();
   }
 
