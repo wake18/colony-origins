@@ -75,7 +75,7 @@ window.Game = (() => {
         researchOpen: false
       });
     }
-    for (const id of ["colonistPanel","craftingPanel","workPanel","constructionPanel","storagePanel","colonistsPanel","wildlifePanel","researchPanel"]) {
+    for (const id of ["colonistPanel","craftingPanel","workPanel","constructionPanel","storagePanel","colonistsRosterPanel","wildlifePanel","researchPanel"]) {
       const element = document.getElementById(id);
       if (element) element.classList.remove("visible");
     }
