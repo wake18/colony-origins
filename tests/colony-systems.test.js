@@ -98,8 +98,14 @@ test("les commandes de fabrication sont prises selon les priorités et exécuté
   game.Resources.add("wood", 40);
   game.Resources.add("stone", 40);
   game.Food.add("rawMeat", 20);
-  assert.ok(game.Construction.place("campfire", 103, 100));
-  game.Crafting.addOrder("simpleMeal", 2);
+  const cook = game.Colonists.getAll()[1];
+  game.Work.setPriority(cook.id,"cooking",1);
+  assert.ok(game.Construction.place("campfire", 101, 100));
+  const order = game.Crafting.addOrder("simpleMeal", 2);
+  assert.ok(game.Crafting.canCraft("simpleMeal"));
+  assert.equal(game.Work.chooseColonist("cooking",game.Construction.getAll()[0]).id,cook.id);
+  game.Jobs.update(0.05,1);
+  assert.ok(game.Jobs.getAll().some(job=>job.type==="crafting"&&job.orderId===order.id));
   tick(game, 1000);
   assert.equal(game.Crafting.getOrders()[0].status, "completed");
   assert.equal(game.Food.getAvailable("meals"), 4);
