@@ -8,6 +8,7 @@ window.Work = (() => {
     { id:"plants", label:"Récolte", skill:"plants" },
     { id:"crafting", label:"Artisanat", skill:"crafting" },
     { id:"cooking", label:"Cuisine", skill:"cooking" },
+    { id:"medical", label:"Soins", skill:"medicine" },
       ];
   function ensure(c) {
     if (!c) return null;
@@ -30,9 +31,10 @@ window.Work = (() => {
     if(ensure(c)[id]===0)return false;
     return !t.skill||(Number((c.skills||{})[t.skill])||0)>0;
   }
-  function chooseColonist(id,target){
+  function chooseColonist(id,target,excludedIds=[]){
     if(!window.Colonists)return null;
-    const cs=Colonists.getAll().filter(c=>canDo(c,id)&&!c.job&&(!c.path||!c.path.length)&&(!Array.isArray(c.orderQueue)||!c.orderQueue.length));
+    const excluded=new Set(excludedIds);
+    const cs=Colonists.getAll().filter(c=>canDo(c,id)&&!excluded.has(c.id)&&!c.job&&(!c.path||!c.path.length)&&(!Array.isArray(c.orderQueue)||!c.orderQueue.length));
     cs.sort((a,b)=>{
       const pa=ensure(a)[id],pb=ensure(b)[id]; if(pa!==pb)return pa-pb;
       const t=TASKS.find(x=>x.id===id),sa=t.skill?(Number(a.skills[t.skill])||0):0,sb=t.skill?(Number(b.skills[t.skill])||0):0;
