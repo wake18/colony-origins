@@ -465,6 +465,12 @@ window.Construction = (() => {
 
   }
 
+  function getState() { return { buildings: JSON.parse(JSON.stringify(buildings)), blueprints: JSON.parse(JSON.stringify(blueprints)), nextId, nextBlueprintId }; }
+  function restore(state) {
+    if(!state||!Array.isArray(state.buildings)||!Array.isArray(state.blueprints))return false;
+    buildings=state.buildings;blueprints=state.blueprints;nextId=Number(state.nextId)||1;nextBlueprintId=Number(state.nextBlueprintId)||1;return true;
+  }
+
   // RÉINITIALISER
 
   function reset() {
@@ -480,6 +486,8 @@ window.Construction = (() => {
 
     getDefinitions,
     getDefinition,
+    getState,
+    restore,
 
     getAll,
     getById,
