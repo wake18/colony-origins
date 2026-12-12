@@ -152,11 +152,15 @@ window.addEventListener("load", function() {
   const ordersList = document.getElementById("craftingOrders");
   const craftingMessage = document.getElementById("craftingMessage");
   const craftingColonistInfo = document.getElementById("craftingColonistInfo");
+  const workPanel = document.getElementById("workPanel");
+  const workPriorityTable = document.getElementById("workPriorityTable");
+  const workMessage = document.getElementById("workMessage");
 
   window.ColonyUI = {
     commandMode: null,
     panelDismissed: false,
-    craftingOpen: false
+    craftingOpen: false,
+    workOpen: false
   };
 
   panel.classList.remove("visible");
@@ -426,6 +430,7 @@ window.addEventListener("load", function() {
 
     if (
       ColonyUI.craftingOpen ||
+      ColonyUI.workOpen ||
       !colonist ||
       ColonyUI.panelDismissed ||
       ColonyUI.commandMode === "harvest"
@@ -458,6 +463,71 @@ window.addEventListener("load", function() {
       "Plantes " + (skills.plants || 0) +
       " · Artisanat " + (skills.crafting || 0) +
       " · Cuisine " + (skills.cooking || 0);
+  }
+
+  function renderWorkPriorities() {
+    if (!workPriorityTable || !window.Work) return;
+    const colonists = Colonists.getAll();
+    const tasks = Work.getTasks();
+    const table = document.createElement("table");
+    table.className = "work-table";
+    const head = document.createElement("thead");
+    const header = document.createElement("tr");
+    const nameHead = document.createElement("th");
+    nameHead.textContent = "Colon";
+    header.appendChild(nameHead);
+    tasks.forEach(task => {
+      const th = document.createElement("th");
+      th.textContent = task.label;
+      header.appendChild(th);
+    });
+    head.appendChild(header);
+    table.appendChild(head);
+    const body = document.createElement("tbody");
+    colonists.forEach(colonist => {
+      const row = document.createElement("tr");
+      const name = document.createElement("td");
+      name.textContent = colonist.name;
+      row.appendChild(name);
+      const priorities = Work.getPriorities(colonist.id);
+      tasks.forEach(task => {
+        const cell = document.createElement("td");
+        const select = document.createElement("select");
+        select.setAttribute("aria-label", task.label + " — " + colonist.name);
+        [0,1,2,3,4].forEach(value => {
+          const option = document.createElement("option");
+          option.value = String(value);
+          option.textContent = value === 0 ? "—" : String(value);
+          select.appendChild(option);
+        });
+        select.value = String(priorities[task.id] ?? 0);
+        select.addEventListener("change", () => {
+          Work.setPriority(colonist.id, task.id, Number(select.value));
+        });
+        cell.appendChild(select);
+        row.appendChild(cell);
+      });
+      body.appendChild(row);
+    });
+    table.appendChild(body);
+    workPriorityTable.replaceChildren(table);
+  }
+
+  function openWorkPanel() {
+    ColonyUI.workOpen = true;
+    ColonyUI.craftingOpen = false;
+    ColonyUI.commandMode = null;
+    craftingPanel.classList.remove("visible");
+    hidePanel();
+    workPanel.classList.add("visible");
+    renderWorkPriorities();
+    workMessage.textContent = "Les désignations sont des tâches collectives. Les colons libres les prennent selon leurs priorités.";
+  }
+
+  function closeWorkPanel() {
+    ColonyUI.workOpen = false;
+    workPanel.classList.remove("visible");
+    refreshPanel();
   }
 
   function resourceLabel(resource) {
@@ -702,6 +772,7 @@ window.addEventListener("load", function() {
     refreshPanel();
     refreshCraftingColonist();
     if (ColonyUI.craftingOpen) renderOrders();
+    if (ColonyUI.workOpen) renderWorkPriorities();
   });
 
   window.addEventListener("colonistdeselected", function() {
@@ -727,6 +798,18 @@ window.addEventListener("load", function() {
 
   document.getElementById("closeCraftingPanel")
     .addEventListener("click", closeCraftingPanel);
+
+  document.getElementById("closeWorkPanel")
+    .addEventListener("click", closeWorkPanel);
+
+  document.getElementById("designateTrees").addEventListener("click", function() {
+    ColonyUI.commandMode = "designateTrees";
+    workMessage.textContent = "Clique sur chaque arbre à désigner. Rouvre Travail pour terminer."; 
+  });
+  document.getElementById("designateRocks").addEventListener("click", function() {
+    ColonyUI.commandMode = "designateRocks";
+    workMessage.textContent = "Clique sur chaque rocher ou minerai à désigner. Rouvre Travail pour terminer.";
+  });
 
   document.getElementById("pauseButton")
     .addEventListener("click", function() {
@@ -806,6 +889,10 @@ window.addEventListener("load", function() {
 
       if (menu === "crafting") {
         openCraftingPanel();
+        return;
+      }
+      if (menu === "work") {
+        openWorkPanel();
         return;
       }
 
