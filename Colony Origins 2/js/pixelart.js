@@ -563,22 +563,75 @@ window.PixelArt = (() => {
   // Animaux
   // -------------------------------------------------
 
-  const animalSprites = {};
+  // Planche unique : 8 colonnes (N, NE, E, SE, S, SW, W, NW)
+  // et 8 lignes (humain, insectoïde, rocheux, sylvain, cerf, sanglier, lapin, renard).
   const DIRECTIONS_8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  const CHARACTER_SHEET_PATH = "assets/7B5280CC-1992-4F11-99F8-CD8E1BA4C4FC.png";
+  let characterSheet = null;
+  let characterSheetReady = false;
+  let characterSheetProcessing = false;
 
-  function direction8FromVector(dx, dy) {
-    if (Math.abs(dx) + Math.abs(dy) < 0.0001) return 4;
-    // 0=N, 1=NE, 2=E, 3=SE, 4=S, 5=SW, 6=W, 7=NW
-    const angle = Math.atan2(dx, -dy);
-    return ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
+  function getCharacterSheet() {
+    if (!characterSheet) {
+      characterSheet = new Image();
+      characterSheet.onload = () => {
+        if (characterSheetProcessing) return;
+        characterSheetProcessing = true;
+        try {
+          // L'image source a un fond noir : on rend transparent uniquement
+          // le noir connecté aux bords, afin de préserver les contours sombres.
+          const canvas = document.createElement("canvas");
+          canvas.width = characterSheet.naturalWidth;
+          canvas.height = characterSheet.naturalHeight;
+          const sheetCtx = canvas.getContext("2d", { willReadFrequently: true });
+          sheetCtx.drawImage(characterSheet, 0, 0);
+          const image = sheetCtx.getImageData(0, 0, canvas.width, canvas.height);
+          const { data, width, height } = image;
+          const visited = new Uint8Array(width * height);
+          const stack = new Int32Array(width * height);
+          let count = 0;
+          const add = (index) => {
+            if (index < 0 || index >= width * height || visited[index]) return;
+            const p = index * 4;
+            if (data[p] > 22 || data[p + 1] > 22 || data[p + 2] > 22) return;
+            visited[index] = 1;
+            stack[count++] = index;
+          };
+          for (let x = 0; x < width; x++) { add(x); add((height - 1) * width + x); }
+          for (let y = 0; y < height; y++) { add(y * width); add(y * width + width - 1); }
+          while (count > 0) {
+            const index = stack[--count];
+            const p = index * 4;
+            data[p + 3] = 0;
+            const x = index % width;
+            if (x > 0) add(index - 1);
+            if (x + 1 < width) add(index + 1);
+            if (index >= width) add(index - width);
+            if (index + width < width * height) add(index + width);
+          }
+          sheetCtx.putImageData(image, 0, 0);
+          const cleaned = new Image();
+          cleaned.onload = () => {
+            characterSheet = cleaned;
+            characterSheetReady = true;
+          };
+          cleaned.src = canvas.toDataURL("image/png");
+        } catch (error) {
+          // Si le traitement du fond échoue, l'image originale reste utilisable.
+          characterSheetReady = true;
+        }
+      };
+      characterSheet.src = CHARACTER_SHEET_PATH;
+    }
+    return characterSheetReady && characterSheet && characterSheet.naturalWidth > 0
+      ? characterSheet : null;
   }
 
   function direction8Of(entity) {
     const value = entity.direction8 ?? entity.direction ?? entity.lastDirection ?? entity.facing8;
     if (typeof value === "number" && Number.isFinite(value)) {
-      // Existing 0..3 directions are interpreted as legacy only when no direction8 exists.
       if (entity.direction8 == null && value >= 0 && value <= 3) {
-        const legacy = [6, 0, 4, 2]; // left, back, front, right -> W,N,S,E
+        const legacy = [6, 0, 4, 2];
         return legacy[Math.round(value)];
       }
       return ((Math.round(value) % 8) + 8) % 8;
@@ -599,54 +652,40 @@ window.PixelArt = (() => {
     return 4;
   }
 
-  function getAnimalSprite(type, direction) {
-    const key = type + "_" + DIRECTIONS_8[direction];
-    if (!animalSprites[key]) {
-      const img = new Image();
-      img.src = "assets/animals_8/" + type + "/" + DIRECTIONS_8[direction] + ".png";
-      animalSprites[key] = img;
-    }
-    return animalSprites[key];
+  function drawSheetCell(ctx, row, direction, x, y, targetHeight) {
+    const img = getCharacterSheet();
+    if (!img) return false;
+    const cellWidth = img.naturalWidth / 8;
+    const cellHeight = img.naturalHeight / 8;
+    const height = targetHeight;
+    const width = cellWidth * (height / cellHeight);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      img,
+      direction * cellWidth, row * cellHeight, cellWidth, cellHeight,
+      Math.round(x - width / 2), Math.round(y - height / 2),
+      Math.round(width), Math.round(height)
+    );
+    return true;
   }
 
   function drawAnimal(ctx, animal) {
-    const ox = Math.round(animal.x * TILE + TILE / 2);
-    const oy = Math.round(animal.y * TILE + TILE / 2);
-    const typeRaw = String(animal.species || "rabbit").toLowerCase();
-    const type = ["deer", "boar", "rabbit", "fox"].includes(typeRaw) ? typeRaw : "rabbit";
+    const x = Math.round(animal.x * TILE + TILE / 2);
+    const y = Math.round(animal.y * TILE + TILE / 2);
+    const type = String(animal.species || "rabbit").toLowerCase();
+    const rows = { deer: 4, boar: 5, rabbit: 6, fox: 7 };
+    const row = rows[type] ?? rows.rabbit;
     const direction = direction8Of(animal);
-    const sprite = getAnimalSprite(type, direction);
-    const maxSize = { deer: 42, boar: 40, rabbit: 36, fox: 40 }[type];
-
     ctx.save();
     ctx.fillStyle = "rgba(25,35,27,.22)";
     ctx.beginPath();
-    ctx.ellipse(ox, oy + 12, 12, 3.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 12, 12, 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.imageSmoothingEnabled = false;
-    if (sprite && sprite.complete && sprite.naturalWidth > 0) {
-      const scale = maxSize / Math.max(sprite.naturalWidth, sprite.naturalHeight);
-      const w = Math.round(sprite.naturalWidth * scale);
-      const h = Math.round(sprite.naturalHeight * scale);
-      ctx.drawImage(sprite, Math.round(ox - w / 2), Math.round(oy - h / 2), w, h);
+    if (!drawSheetCell(ctx, row, direction, x, y, 52)) {
+      // Petit repère provisoire pendant le chargement de la planche.
+      px(ctx, x - 5, y - 4, "#a9784b", 10, 8);
     }
     ctx.restore();
-  }
-
-  // -------------------------------------------------
-  // Colons
-  // -------------------------------------------------
-
-  const colonistSprites = {};
-  function getColonistSprite(race, direction) {
-    const key = race + "_" + DIRECTIONS_8[direction];
-    if (!colonistSprites[key]) {
-      const img = new Image();
-      img.src = "assets/colonists_8/" + race + "/" + DIRECTIONS_8[direction] + ".png";
-      colonistSprites[key] = img;
-    }
-    const img = colonistSprites[key];
-    return img.complete && img.naturalWidth > 0 ? img : null;
   }
 
   function drawColonist(ctx, c) {
@@ -654,14 +693,13 @@ window.PixelArt = (() => {
     const race = raceRaw.includes("insect") ? "insectoid" :
       (raceRaw.includes("rock") ? "rocky" :
       (raceRaw.includes("sylv") || raceRaw.includes("elf") ? "sylvan" : "human"));
+    const rows = { human: 0, insectoid: 1, rocky: 2, sylvan: 3 };
+    const row = rows[race] ?? 0;
     const direction = direction8Of(c);
-
-    const img = getColonistSprite(race, direction);
     const x = Math.round(c.x * TILE + TILE / 2);
     const y = Math.round(c.y * TILE + TILE / 2);
     const selected = window.Colonists && Colonists.getSelected && Colonists.getSelected()?.id === c.id;
     ctx.save();
-    // Ombre elliptique indépendante du sprite.
     ctx.fillStyle = "rgba(12,18,14,.32)";
     ctx.beginPath();
     ctx.ellipse(x, y + 15, 10, 3.5, 0, 0, Math.PI * 2);
@@ -673,15 +711,7 @@ window.PixelArt = (() => {
       ctx.ellipse(x, y + 14, 14, 5, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
-    if (img) {
-      const maxH = 52;
-      const scale = maxH / img.naturalHeight;
-      const w = img.naturalWidth * scale;
-      const h = maxH;
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(img, Math.round(x - w / 2), Math.round(y + 13 - h), Math.round(w), h);
-    } else {
-      // Pendant le chargement, conserver une silhouette temporaire.
+    if (!drawSheetCell(ctx, row, direction, x, y - 4, 58)) {
       px(ctx, x - 5, y - 10, "#34302d", 10, 20);
       px(ctx, x - 4, y - 20, "#d5a17c", 8, 9);
     }
