@@ -1621,7 +1621,10 @@ window.Renderer = (() => {
 
     ctx.save();
 
-    ctx.translate(x, y);
+    const idleBob = !walking && !working && c.state !== "sleeping"
+      ? Math.sin(c.idleAnimation || 0) * 0.65
+      : 0;
+    ctx.translate(x, y + idleBob);
     ctx.scale(size, size);
 
     ellipse(0, 5, 11, 4, "rgba(0,0,0,0.22)");
