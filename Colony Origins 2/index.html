@@ -4,6 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Colony Origins">
   <title>Colony Origins</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -1152,17 +1155,33 @@ window.addEventListener("load", function() {
 
   const fullscreenButton = document.getElementById("fullscreenButton");
 
+  function showFullscreenHelp() {
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (isIOS && !window.navigator.standalone) {
+      alert("Sur iPhone, Safari et les navigateurs intégrés ne permettent pas à un site d'imposer le plein écran.\n\nPour jouer sans les barres du navigateur :\n1. Appuie sur le bouton Partager.\n2. Choisis « Sur l'écran d'accueil ».\n3. Ouvre Colony Origins depuis son icône.\n\nLe jeu s'ouvrira alors comme une application.");
+    } else {
+      alert("Le plein écran n'est pas autorisé par ce navigateur. Essaie d'ouvrir le jeu dans Safari ou Chrome, ou utilise le mode plein écran du navigateur.");
+    }
+  }
+
   async function toggleFullscreen() {
+    if (window.navigator.standalone) {
+      alert("Colony Origins est déjà ouvert en mode application, sans les barres du navigateur.");
+      return;
+    }
+    if (document.fullscreenElement) {
+      try { await document.exitFullscreen(); }
+      catch (error) { showFullscreenHelp(); }
+      return;
+    }
+    if (!document.documentElement.requestFullscreen) {
+      showFullscreenHelp();
+      return;
+    }
     try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else if (document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        message.textContent = "Le plein écran n'est pas pris en charge par ce navigateur.";
-      }
+      await document.documentElement.requestFullscreen();
     } catch (error) {
-      message.textContent = "Impossible d'activer le plein écran sur cet appareil.";
+      showFullscreenHelp();
     }
   }
 
