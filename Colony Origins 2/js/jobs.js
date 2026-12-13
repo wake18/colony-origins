@@ -1114,7 +1114,9 @@ window.Jobs = (() => {
   }
 
   function dispatchAutonomousJobs(colonists) {
-    if (!enabled || !window.World || !window.Colonists) return;
+    // Récolte et minage uniquement sur ordre explicite du joueur.
+    // Les colons ne prélèvent plus spontanément de ressources dans le monde.
+    return;
 
     const idleColonists = colonists.filter(colonist =>
       colonist.health > 0 &&
