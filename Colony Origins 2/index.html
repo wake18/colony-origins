@@ -148,6 +148,7 @@
   </nav>
 
   <footer id="controls">
+    <button id="fullscreenButton" title="Afficher le jeu en plein écran">⛶ Plein écran</button>
     <button id="pauseButton">⏸ Pause</button>
     <button id="speed1">1x</button>
     <button id="speed2">2x</button>
@@ -1147,6 +1148,29 @@ window.addEventListener("load", function() {
     ColonyUI.workOpen = false;
     workPanel.classList.remove("visible");
     workMessage.textContent = "Clique sur chaque rocher ou minerai à désigner. Rouvre Travail pour terminer.";
+  });
+
+  const fullscreenButton = document.getElementById("fullscreenButton");
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        message.textContent = "Le plein écran n'est pas pris en charge par ce navigateur.";
+      }
+    } catch (error) {
+      message.textContent = "Impossible d'activer le plein écran sur cet appareil.";
+    }
+  }
+
+  fullscreenButton.addEventListener("click", toggleFullscreen);
+  document.addEventListener("fullscreenchange", function() {
+    const isFullscreen = Boolean(document.fullscreenElement);
+    fullscreenButton.textContent = isFullscreen ? "⛶ Quitter plein écran" : "⛶ Plein écran";
+    fullscreenButton.title = isFullscreen ? "Quitter le plein écran" : "Afficher le jeu en plein écran";
   });
 
   document.getElementById("pauseButton")
