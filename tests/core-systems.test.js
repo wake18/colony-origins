@@ -59,7 +59,8 @@ reset();
   assert.equal(Jobs.orderMove(c.id,102,100),true);
   assert.equal(Jobs.orderMove(c.id,104,100),true);
   assert.equal(c.orderQueue.length,2);
-  tick(600);
+  // Check the queued move immediately after it completes, before idle leisure wandering starts.
+  tick(50);
   assert.equal(c.orderQueue.length,0);
   assert.ok(Math.abs(c.x-104.5)<0.02);
 }
