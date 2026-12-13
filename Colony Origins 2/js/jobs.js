@@ -400,25 +400,8 @@ window.Jobs = (() => {
       }
     }
 
-    // Le transport des ressources au sol est distribué selon la priorité Transport.
-    if (window.GroundItems && window.Resources) {
-      const looseItems = GroundItems.getAll()
-        .filter(item => !item.reserved && Resources.exists(item.type))
-        .sort((a,b) => Math.hypot(a.x-100,a.y-100)-Math.hypot(b.x-100,b.y-100));
-      for (const item of looseItems) {
-        const colonist = Work.chooseColonist("hauling",item);
-        if (!colonist) break;
-        if (!getHaulDestination(colonist,item.type)) continue;
-        const path = findWorkPath(colonist,item);
-        if (path === null) continue;
-        const job = createJob({type:"hauling",target:item,skill:null,priority:2,manual:false,haulStage:"pickup"});
-        item.reserved = true;
-        job.status = "working";
-        job.assignedTo = colonist.id;
-        Colonists.setPath(colonist.id,path);
-        Colonists.assignJob(colonist.id,job);
-      }
-    }
+    // Le transport des ressources n'est effectué que sur ordre explicite du joueur.
+    // Les objets au sol restent donc à leur emplacement tant qu'un transport manuel n'est pas demandé.
   }
 
   function orderMove(colonistId, x, y) {
