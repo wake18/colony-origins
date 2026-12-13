@@ -652,6 +652,33 @@ window.PixelArt = (() => {
     return 4;
   }
 
+  const directionalSpriteCache = Object.create(null);
+
+  // Sprites découpés individuellement depuis la planche fournie.
+  // Le fond est déjà transparent : aucun détourage n'est appliqué au dessin.
+  function drawDirectionalSprite(ctx, collection, species, direction, x, y, targetHeight) {
+    const facing = DIRECTIONS_8[direction] || "S";
+    const key = collection + "/" + species + "/" + facing;
+    let img = directionalSpriteCache[key];
+    if (!img) {
+      img = new Image();
+      img.src = "assets/" + key + ".png";
+      directionalSpriteCache[key] = img;
+    }
+    if (!img.complete || !img.naturalWidth) return false;
+
+    const height = targetHeight;
+    const width = height * (img.naturalWidth / img.naturalHeight);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      img,
+      Math.round(x - width / 2), Math.round(y - height / 2),
+      Math.round(width), Math.round(height)
+    );
+    return true;
+  }
+
+  // Planche historique conservée comme solution de repli si un fichier directionnel manque.
   function drawSheetCell(ctx, row, direction, x, y, targetHeight) {
     const img = getCharacterSheet();
     if (!img) return false;
@@ -681,8 +708,9 @@ window.PixelArt = (() => {
     ctx.beginPath();
     ctx.ellipse(x, y + 12, 12, 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    if (!drawSheetCell(ctx, row, direction, x, y, 52)) {
-      // Petit repère provisoire pendant le chargement de la planche.
+    if (!drawDirectionalSprite(ctx, "animals_8", type, direction, x, y, 52) &&
+        !drawSheetCell(ctx, row, direction, x, y, 52)) {
+      // Petit repère provisoire pendant le chargement des sprites.
       px(ctx, x - 5, y - 4, "#a9784b", 10, 8);
     }
     ctx.restore();
@@ -711,7 +739,8 @@ window.PixelArt = (() => {
       ctx.ellipse(x, y + 14, 14, 5, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
-    if (!drawSheetCell(ctx, row, direction, x, y - 4, 58)) {
+    if (!drawDirectionalSprite(ctx, "colonists_8", race, direction, x, y - 4, 58) &&
+        !drawSheetCell(ctx, row, direction, x, y - 4, 58)) {
       px(ctx, x - 5, y - 10, "#34302d", 10, 20);
       px(ctx, x - 4, y - 20, "#d5a17c", 8, 9);
     }
