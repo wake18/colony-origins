@@ -172,7 +172,10 @@ window.Colonists = (() => {
       direction8: 4,
 
       walkAnimation: 0,
-      workAnimation: 0
+      workAnimation: 0,
+      idleTimer: 2 + Math.random() * 5,
+      idleAnimation: Math.random() * Math.PI * 2,
+      leisureWalk: false
     };
   }
 
@@ -365,7 +368,7 @@ window.Colonists = (() => {
 
   function restore(state) {
     if (!state || !Array.isArray(state.colonists)) return false;
-    colonists=state.colonists.map(c=>({ ...c, job:null, orderQueue:[], path:[], state:c.health<=0?"downed":"idle" }));
+    colonists=state.colonists.map(c=>({ ...c, job:null, orderQueue:[], path:[], state:c.health<=0?"downed":"idle", idleTimer:2+Math.random()*5, idleAnimation:Math.random()*Math.PI*2, leisureWalk:false }));
     nextId=Number(state.nextId)||colonists.reduce((m,c)=>Math.max(m,c.id||0),0)+1;
     selectedId=colonists.some(c=>c.id===state.selectedId)?state.selectedId:null;
     return true;
@@ -714,9 +717,12 @@ window.Colonists = (() => {
         colonist.walkAnimation += delta * 9;
 
         if (colonist.path.length === 0) {
-          colonist.state = colonist.job
-            ? "working"
-            : "idle";
+          colonist.state = colonist.job ? "working" : "idle";
+          if (colonist.leisureWalk) {
+            colonist.leisureWalk = false;
+            colonist.needs.recreation = Math.min(100, colonist.needs.recreation + 1.5);
+            colonist.idleTimer = 4 + Math.random() * 9;
+          }
         }
 
         continue;
@@ -731,6 +737,37 @@ window.Colonists = (() => {
       } else if (colonist.state !== "sleeping") {
 
         colonist.state = "idle";
+        colonist.idleAnimation = (colonist.idleAnimation || 0) + delta * 2.2;
+
+        // Les colons sans tâche prennent spontanément de petites pauses actives :
+        // promenade, observation des alentours et discussions à proximité.
+        const hasQueuedOrders = Array.isArray(colonist.orderQueue) && colonist.orderQueue.length > 0;
+        if (!colonist.job && !hasQueuedOrders && window.World) {
+          colonist.idleTimer = (Number(colonist.idleTimer) || 0) - delta;
+          if (colonist.idleTimer <= 0) {
+            const directions = [
+              {x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1},
+              {x:1,y:1},{x:1,y:-1},{x:-1,y:1},{x:-1,y:-1}
+            ].sort(() => Math.random() - 0.5);
+            for (const direction of directions) {
+              const tx = Math.floor(colonist.x) + direction.x;
+              const ty = Math.floor(colonist.y) + direction.y;
+              if (!World.isWalkable(tx, ty)) continue;
+              const occupied = colonists.some(other =>
+                other.id !== colonist.id &&
+                Math.hypot(other.x - (tx + 0.5), other.y - (ty + 0.5)) < 0.65
+              );
+              if (occupied) continue;
+              colonist.leisureWalk = true;
+              colonist.path = [{x:tx + 0.5,y:ty + 0.5}];
+              colonist.state = "moving";
+              colonist.needs.recreation = Math.min(100, colonist.needs.recreation + 2.5);
+              colonist.idleTimer = 5 + Math.random() * 10;
+              break;
+            }
+            if (!colonist.path.length) colonist.idleTimer = 2 + Math.random() * 3;
+          }
+        }
       }
     }
   }
