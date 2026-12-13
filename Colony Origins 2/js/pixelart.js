@@ -653,10 +653,73 @@ window.PixelArt = (() => {
   }
 
   const directionalSpriteCache = Object.create(null);
+  const spriteBoundsCache = new WeakMap();
 
-  // Sprites découpés individuellement depuis la planche fournie.
-  // Le fond est déjà transparent : aucun détourage n'est appliqué au dessin.
-  function drawDirectionalSprite(ctx, collection, species, direction, x, y, targetHeight) {
+  // Détecte les pixels réellement visibles dans un sprite PNG transparent.
+  // Les marges variables des différentes directions ne doivent pas déplacer
+  // la tête ou les pieds d'un colon d'une image à l'autre.
+  function getSpriteAlphaBounds(img, sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight) {
+    let entries = spriteBoundsCache.get(img);
+    if (!entries) {
+      entries = new Map();
+      spriteBoundsCache.set(img, entries);
+    }
+    const key = [sx, sy, sw, sh].join(":");
+    if (entries.has(key)) return entries.get(key);
+
+    let bounds = { left: 0, top: 0, right: sw, bottom: sh };
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = sw;
+      canvas.height = sh;
+      const sample = canvas.getContext("2d", { willReadFrequently: true });
+      if (!sample) return bounds;
+      sample.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      const pixels = sample.getImageData(0, 0, sw, sh).data;
+      let left = sw, top = sh, right = -1, bottom = -1;
+      for (let py = 0; py < sh; py++) {
+        for (let px = 0; px < sw; px++) {
+          if (pixels[(py * sw + px) * 4 + 3] <= 8) continue;
+          if (px < left) left = px;
+          if (px > right) right = px;
+          if (py < top) top = py;
+          if (py > bottom) bottom = py;
+        }
+      }
+      if (right >= left && bottom >= top) {
+        bounds = { left, top, right: right + 1, bottom: bottom + 1 };
+      }
+    } catch (error) {
+      // Un canvas non lisible ne doit jamais empêcher l'affichage du sprite.
+    }
+    entries.set(key, bounds);
+    return bounds;
+  }
+
+  // Dessine la partie visible d'une image avec un point d'ancrage aux pieds.
+  // La taille conserve l'échelle originale : seules les marges transparentes
+  // sont ignorées et toutes les directions reposent sur la même ligne de sol.
+  function drawTrimmedSprite(ctx, img, sx, sy, sw, sh, x, groundY, frameHeight) {
+    const bounds = getSpriteAlphaBounds(img, sx, sy, sw, sh);
+    const scale = frameHeight / sh;
+    const visibleWidth = (bounds.right - bounds.left) * scale;
+    const visibleHeight = (bounds.bottom - bounds.top) * scale;
+    if (visibleWidth <= 0 || visibleHeight <= 0) return false;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      img,
+      sx + bounds.left, sy + bounds.top,
+      bounds.right - bounds.left, bounds.bottom - bounds.top,
+      Math.round(x - visibleWidth / 2),
+      Math.round(groundY - visibleHeight),
+      Math.round(visibleWidth), Math.round(visibleHeight)
+    );
+    return true;
+  }
+
+  // Sprites découpés individuellement : centrage horizontal sur la silhouette,
+  // ancrage vertical commun au niveau des pieds.
+  function drawDirectionalSprite(ctx, collection, species, direction, x, groundY, targetHeight) {
     const facing = DIRECTIONS_8[direction] || "S";
     const key = collection + "/" + species + "/" + facing;
     let img = directionalSpriteCache[key];
@@ -666,16 +729,10 @@ window.PixelArt = (() => {
       directionalSpriteCache[key] = img;
     }
     if (!img.complete || !img.naturalWidth) return false;
-
-    const height = targetHeight;
-    const width = height * (img.naturalWidth / img.naturalHeight);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(
-      img,
-      Math.round(x - width / 2), Math.round(y - height / 2),
-      Math.round(width), Math.round(height)
+    return drawTrimmedSprite(
+      ctx, img, 0, 0, img.naturalWidth, img.naturalHeight,
+      x, groundY, targetHeight
     );
-    return true;
   }
 
   // Planche historique conservée comme solution de repli si un fichier directionnel manque.
@@ -739,7 +796,9 @@ window.PixelArt = (() => {
       ctx.ellipse(x, y + 14, 14, 5, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
-    if (!drawDirectionalSprite(ctx, "colonists_8", race, direction, x, y - 4, 58) &&
+    // Le bas de la silhouette rejoint l'ombre au sol, même si chaque PNG
+    // possède une marge transparente différente en haut ou en bas.
+    if (!drawDirectionalSprite(ctx, "colonists_8", race, direction, x, y + 15, 58) &&
         !drawSheetCell(ctx, row, direction, x, y - 4, 58)) {
       px(ctx, x - 5, y - 10, "#34302d", 10, 20);
       px(ctx, x - 4, y - 20, "#d5a17c", 8, 9);
