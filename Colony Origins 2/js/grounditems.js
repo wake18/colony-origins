@@ -42,8 +42,19 @@ window.GroundItems = (() => {
   function remove(id) { const n = items.length; items = items.filter(i => i.id !== id); return items.length !== n; }
   function reset() { items = []; nextId = 1; }
   function seedStartingSupplies() {
-    add("wood", 35, 99, 101); add("stone", 24, 102, 99);
-    add("ironOre", 12, 97, 102); add("berries", 18, 103, 101); add("meals", 6, 102, 102); add("medicine", 3, 98, 103);
+    // Les stocks initiaux sont directement placés dans l'inventaire de la colonie.
+    // Aucun colon n'a besoin de les ramasser au sol.
+    if (window.Resources) {
+      Resources.add("wood", 35);
+      Resources.add("stone", 24);
+      Resources.add("ironOre", 12);
+      Resources.add("medicine", 3);
+    }
+    if (window.Food) {
+      Food.add("berries", 18);
+      Food.add("meals", 6);
+    }
+    // Seuls les équipements uniques restent posés sur la carte.
     add("weapon", 1, 101, 103, { name: "Lance de fortune" });
     add("weapon", 1, 100, 103, { name: "Arc rudimentaire" });
   }
